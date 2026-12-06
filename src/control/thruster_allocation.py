@@ -31,6 +31,7 @@ class ThrusterAllocation:
             [ 0.0,  0.0, +1.0],  # V2
         ])
         
+        self._tam_cache = {}
         self.B_nominal = self.build_tam()
         self.nominal_surge_capacity = self.compute_max_surge(failed_indices=[])
 
@@ -67,8 +68,11 @@ class ThrusterAllocation:
         if failed_indices is None:
             failed_indices = []
             
-        B_active = self.build_tam(failed_indices)
-        B_pinv = np.linalg.pinv(B_active)
+        key = tuple(sorted(failed_indices))
+        if key not in self._tam_cache:
+            B_active = self.build_tam(failed_indices)
+            self._tam_cache[key] = (B_active, np.linalg.pinv(B_active))
+        B_active, B_pinv = self._tam_cache[key]
         u = B_pinv @ desired_wrench
         
         # Zero out failed thrusters explicitly

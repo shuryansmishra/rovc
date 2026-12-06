@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DTU ROVC 2026 — Live Simulations, Gazebo &amp; 3D CAD Explorer</title>
+  <style>
+    :root {
+      --bg: #070c14;
+      --surface: #0e1624;
+      --surface-2: #152136;
+      --border: #23334d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2dd4bf;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.88em;
+      color: #7dd3fc;
+    }
+
+    /* Top Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(14, 22, 36, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #3b557c; }
+    .tab-btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Grids & Cards */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h3 { font-size: 15px; margin-bottom: 6px; color: #f8fafc; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 26px; font-weight: 800; color: #f8fafc; margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--accent-2); }
+
+    .notice {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #fde68a;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { background: #1e2e49; border-color: var(--accent); text-decoration: none; }
+    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+
+    /* Embedded Viewports */
+    .embed-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .sim-iframe {
+      width: 100%;
+      height: 78vh;
+      min-height: 540px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #09111c;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    td.mono { font-family: ui-monospace, Menlo, monospace; }
+
+    /* Interactive Controls & Charts */
+    canvas.plot {
+      width: 100%;
+      height: 270px;
+      background: #080d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .fault-checks { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; font-size: 12px; }
+    .fault-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 64px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .bar-track {
+      height: 11px;
+      background: #080d16;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; transition: width 0.12s ease; }
+
+    .gallery-img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b111a;
+      display: block;
+    }
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .dl-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .dl-card:hover { border-color: var(--accent); text-decoration: none; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .fsm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .fsm-chip {
+      font-size: 11px;
+      font-family: ui-monospace, Menlo, monospace;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="pill">DTU ROVC 2026</span>
+        <h1>NAT-001 Live Simulation &amp; CAD Explorer</h1>
+      </div>
+      <nav class="tabs" aria-label="Workspace Sections">
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="gazebo">3D Gazebo Pool</button>
+        <button class="tab-btn" data-tab="cad">3D CAD &amp; STLs</button>
+        <button class="tab-btn" data-tab="sims">Python Simulations</button>
+        <button class="tab-btn" data-tab="docs">Diagrams &amp; Files</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- OVERVIEW -->
+    <section id="tab-overview" class="panel active">
+      <div class="grid-4">
+        <div class="card">
+          <div class="kpi-label">Design Envelope &amp; Mass</div>
+          <div class="kpi-val">14.0 kg</div>
+          <div class="kpi-sub">70 &times; 55 &times; 35 cm (Bonus Tier &lt; 20 kg)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Hydrostatic Stability</div>
+          <div class="kpi-val">BG +40 mm</div>
+          <div class="kpi-sub">5.49 sin(&theta;) N&middot;m restoring torque</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Thruster Matrix Rank</div>
+          <div class="kpi-val" id="kpi-rank">Rank 5 / 6</div>
+          <div class="kpi-sub">50.0% surge kept on H1-H4 single loss</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">RL Maze Q-Table</div>
+          <div class="kpi-val" id="kpi-rl-states">6,391 states</div>
+          <div class="kpi-sub">8-ray collision shield active</div>
+        </div>
+      </div>
+
+      <div class="notice">
+        <strong>Engineering Status &amp; Scope:</strong> This portal runs real Python simulation outputs alongside live browser-based 3D Gazebo and STL CAD viewers. Per <a href="docs/CLASS_GUIDE_AND_PROJECT_AUDIT.md">the engineering audit</a>, the thruster allocation, reduced-order 6-DoF dynamics, gate guidance, depth PID, Q-learning maze navigation, and vision prototypes run as software models; full ROS 2 build packages and physical pool hardware trials are not yet built.
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Live 3D Gazebo Pool Arena</h3>
+          <p class="muted" style="margin-bottom:12px;">Pilot the 6-thruster ROV inside the 20&times;10&times;1.8 m competition pool with WASD keys or trigger autonomous Gate, Balloon, and Maze modes, H1 thruster faults, and Dead-Man ballast drop.</p>
+          <button class="btn btn-primary jump-tab" data-target="gazebo">Launch 3D Gazebo Sim &rarr;</button>
+        </div>
+        <div class="card">
+          <h3>2. Live 3D CAD &amp; STL Inspector</h3>
+          <p class="muted" style="margin-bottom:12px;">Orbit the real OpenSCAD/FreeCAD STL meshes (<code>chassis_sideplate.stl</code>, <code>endcap_flange.stl</code>, <code>kort_nozzle_thruster.stl</code>), scrub the Exploded View slider, and download STEP/FCStd/URDF files.</p>
+          <button class="btn btn-primary jump-tab" data-target="cad">Open 3D CAD Viewer &rarr;</button>
+        </div>
+        <div class="card">
+          <h3>3. Python Simulations &amp; Interactive Mixer</h3>
+          <p class="muted" style="margin-bottom:12px;">Explore freshly executed telemetry from <code>thruster_allocation.py</code>, <code>rov_6dof_sim.py</code>, <code>pid_depth_control.py</code>, <code>run_rovc_demo.py</code>, <code>gate_mission_sim.py</code>, and OpenCV vision pipelines.</p>
+          <button class="btn btn-primary jump-tab" data-target="sims">Explore Simulation Data &rarr;</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Photorealistic Vehicle Concept</h2>
+          <img class="gallery-img" src="output/dtu_rovc_photorealistic.png" alt="DTU ROVC 2026 render" />
+        </div>
+        <div class="card">
+          <h2>Exploded CAD Assembly</h2>
+          <img class="gallery-img" src="output/cad_assembly_exploded.png" alt="Exploded CAD assembly" />
+        </div>
+      </div>
+    </section>
+
+    <!-- GAZEBO -->
+    <section id="tab-gazebo" class="panel">
+      <div class="embed-bar">
+        <div class="muted">Interactive Three.js Gazebo-style pool arena (<code>dtu_pool_arena.world</code>) with live FPV camera, fault injection &amp; Fossen-inspired physics.</div>
+        <a class="btn btn-primary" href="simulation/gazebo/Gazebo_Web_Simulator.html" target="_blank" rel="noopener">Open Fullscreen Tab &#8599;</a>
+      </div>
+      <iframe class="sim-iframe" id="gazeboFrame" data-src="simulation/gazebo/Gazebo_Web_Simulator.html" title="Gazebo 3D ROV Simulator"></iframe>
+    </section>
+
+    <!-- CAD -->
+    <section id="tab-cad" class="panel">
+      <div class="embed-bar">
+        <div class="muted">Real STL mesh viewer loading <code>cad/chassis_sideplate.stl</code>, <code>cad/endcap_flange.stl</code>, and <code>cad/kort_nozzle_thruster.stl</code> directly in WebGL.</div>
+        <a class="btn btn-primary" href="cad_viewer.html" target="_blank" rel="noopener">Open Fullscreen CAD Viewer &#8599;</a>
+      </div>
+      <iframe class="sim-iframe" id="cadFrame" data-src="cad_viewer.html" title="3D CAD STL Explorer"></iframe>
+    </section>
+
+    <!-- SIMULATIONS -->
+    <section id="tab-sims" class="panel">
+      <!-- Interactive Thruster Mixer + Gate/RL Replay -->
+      <div class="grid-2">
+        <div class="card">
+          <h2>Interactive Moore-Penrose Mixer <span>(u = B<sup>+</sup>&tau;)</span></h2>
+          <div class="slider-grid">
+            <div class="slider-item">
+              <label><span>Surge Fx</span><span id="lbl-fx">15 N</span></label>
+              <input type="range" id="in-fx" min="-40" max="60" value="15" />
+            </div>
+            <div class="slider-item">
+              <label><span>Sway Fy</span><span id="lbl-fy">0 N</span></label>
+              <input type="range" id="in-fy" min="-40" max="40" value="0" />
+            </div>
+            <div class="slider-item">
+              <label><span>Heave Fz</span><span id="lbl-fz">0 N</span></label>
+              <input type="range" id="in-fz" min="-40" max="40" value="0" />
+            </div>
+            <div class="slider-item">
+              <label><span>Yaw Mz</span><span id="lbl-mz">0 N&middot;m</span></label>
+              <input type="range" id="in-mz" min="-10" max="10" step="0.5" value="0" />
+            </div>
+          </div>
+          <div class="fault-checks">
+            <label><input type="checkbox" class="fault-cb" value="0" /> Fault H1</label>
+            <label><input type="checkbox" class="fault-cb" value="1" /> Fault H2</label>
+            <label><input type="checkbox" class="fault-cb" value="2" /> Fault H3</label>
+            <label><input type="checkbox" class="fault-cb" value="3" /> Fault H4</label>
+            <label><input type="checkbox" class="fault-cb" value="4" /> Fault V1</label>
+            <label><input type="checkbox" class="fault-cb" value="5" /> Fault V2</label>
+          </div>
+          <div id="mixerBars"></div>
+          <div class="muted" id="mixerSummary" style="margin-top:8px; font-family:ui-monospace, Menlo, monospace; font-size:11.5px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Mission Replay: Gate PID + RL Maze</span>
+            <span>
+              <button class="btn btn-primary" id="btnReplayPlay">Play</button>
+              <button class="btn" id="btnReplayReset">Restart</button>
+            </span>
+          </h2>
+          <canvas id="replayCanvas" class="plot" style="height:280px;"></canvas>
+          <div class="muted" id="replayInfo" style="margin-top:8px;">Loading <code>output/web-sim-suite.json</code>...</div>
+          <div class="fsm-chips" id="fsmTrace"></div>
+        </div>
+      </div>
+
+      <!-- 6-DoF Step Response + Depth PID -->
+      <div class="grid-2">
+        <div class="card">
+          <h2>6-DoF Step Response (20 N Surge, 5s)</h2>
+          <canvas id="stepCanvas" class="plot"></canvas>
+          <div class="muted" id="stepStats" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <h2>Autonomous Depth Hold PID (0.5 m &rarr; 5.0 m)</h2>
+          <canvas id="pidCanvas" class="plot"></canvas>
+          <div class="muted" id="pidStats" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <!-- Gate Trajectories + Thruster Fault Table -->
+      <div class="grid-2">
+        <div class="card">
+          <h2>Task 1 Gate Trajectories (Real Python Runs)</h2>
+          <canvas id="gateCanvas" class="plot"></canvas>
+          <div class="muted" id="gateStats" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <h2>Single-Thruster Fault Matrix (<code>thruster_allocation.py</code>)</h2>
+          <div style="overflow-x:auto;">
+            <table id="faultTable">
+              <thead>
+                <tr><th>Scenario</th><th>Max Surge</th><th>Authority</th><th>15 N Cruise Motors [H1..V2]</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="muted" id="svdNote" style="margin-top:8px; font-size:11.5px;"></div>
+        </div>
+      </div>
+
+      <!-- Monte Carlo Results -->
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Task 1 Monte Carlo Gate Verification (10,000 Total Trials: 5 &times; 2,000)</h2>
+        <div style="overflow-x:auto; margin-bottom:14px;">
+          <table id="mcTable">
+            <thead>
+              <tr><th>Operational Scenario</th><th>Trials</th><th>Gate Pass Rate (|err| &le; 22.5 cm)</th><th>Mean Error</th><th>Std Dev (&sigma;)</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div><img class="gallery-img" src="output/gate_trajectories.png" alt="Gate trajectories plot" /></div>
+          <div><img class="gallery-img" src="output/monte_carlo_distribution.png" alt="Monte Carlo distribution plot" /></div>
+        </div>
+      </div>
+
+      <!-- Underwater Vision -->
+      <div class="grid-2">
+        <div class="card">
+          <h2>Sea-Thru In-Frame Chip Restoration &amp; Balloon Detection</h2>
+          <img class="gallery-img" src="output/vision_seathru_comparison.png" alt="Sea-Thru raw vs calibrated detection" />
+          <div class="muted" id="visionSeaThruStats" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <h2>Gray-World WB + LAB CLAHE Pipeline</h2>
+          <img class="gallery-img" src="output/vision_clahe_comparison.png" alt="CLAHE raw vs enhanced" />
+          <div class="muted" id="visionClaheStats" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOCS & FILES -->
+    <section id="tab-docs" class="panel">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Key Documents, Reports &amp; Repositories</h2>
+        <div class="dl-grid">
+          <a class="dl-card" href="DTU_ROVC_2026_Research_Overview.pdf" target="_blank"><span>Research Overview PDF (10 pages)</span><code>PDF</code></a>
+          <a class="dl-card" href="DTU_SEVA_FIRST_2026_ROVC_Presentation.pptx" download><span>SEWA FIRST 2026 Presentation</span><code>PPTX</code></a>
+          <a class="dl-card" href="docs/DTU_ROVC_2026_Technical_Paper.md" target="_blank"><span>Technical Design Paper</span><code>MD</code></a>
+          <a class="dl-card" href="docs/CLASS_GUIDE_AND_PROJECT_AUDIT.md" target="_blank"><span>Class Guide &amp; Engineering Audit</span><code>MD</code></a>
+          <a class="dl-card" href="cad/DTU_ROVC_2026_Full_Assembly.step" download><span>Full 3D Assembly</span><code>STEP</code></a>
+          <a class="dl-card" href="cad/DTU_ROVC_2026_Full_Assembly.FCStd" download><span>FreeCAD Project File</span><code>FCStd</code></a>
+          <a class="dl-card" href="urdf/dtu_rovc2026.urdf" target="_blank"><span>Robot Kinematics Description</span><code>URDF</code></a>
+          <a class="dl-card" href="https://github.com/shuryansmishra/rovc" target="_blank" rel="noopener"><span>GitHub Source Repository</span><code>GitHub</code></a>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Conceptual System Architecture</h2>
+          <img class="gallery-img" src="output/diagram_conceptual_architecture.png" alt="Conceptual architecture" />
+        </div>
+        <div class="card">
+          <h2>Working Principles &amp; Physics</h2>
+          <img class="gallery-img" src="output/diagram_working_principle.png" alt="Working principle diagram" />
+        </div>
+        <div class="card">
+          <h2>75-Day Development Plan</h2>
+          <img class="gallery-img" src="output/diagram_75day_gantt.png" alt="75-day Gantt chart" />
+        </div>
+        <div class="card">
+          <h2>TRL Roadmap &amp; Cost-Benefit</h2>
+          <img class="gallery-img" src="output/diagram_trl_roadmap.png" alt="TRL roadmap" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 1. Tab switching with lazy iframe loading
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const panels = {
+      overview: document.getElementById("tab-overview"),
+      gazebo: document.getElementById("tab-gazebo"),
+      cad: document.getElementById("tab-cad"),
+      sims: document.getElementById("tab-sims"),
+      docs: document.getElementById("tab-docs"),
+    };
+
+    function activateTab(name) {
+      tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      Object.entries(panels).forEach(([k, el]) => el.classList.toggle("active", k === name));
+      if (name === "gazebo") {
+        const f = document.getElementById("gazeboFrame");
+        if (!f.src) f.src = f.dataset.src;
+      } else if (name === "cad") {
+        const f = document.getElementById("cadFrame");
+        if (!f.src) f.src = f.dataset.src;
+      } else if (name === "sims" && window.__simSuite) {
+        drawAllPlots(window.__simSuite);
+      }
+    }
+
+    tabBtns.forEach((b) => b.addEventListener("click", () => activateTab(b.dataset.tab)));
+    document.querySelectorAll(".jump-tab").forEach((b) => {
+      b.addEventListener("click", () => activateTab(b.dataset.target));
+    });
+
+    // 2. Interactive Moore-Penrose Thruster Mixer (matches thruster_allocation.py geometry)
+    const S45 = Math.SQRT1_2;
+    const POS = [
+      [0.25, 0.22, 0], [0.25, -0.22, 0], [-0.25, -0.22, 0], [-0.25, 0.22, 0],
+      [0, 0.20, 0], [0, -0.20, 0]
+    ];
+    const DIR = [
+      [S45, S45, 0], [S45, -S45, 0], [-S45, -S45, 0], [-S45, S45, 0],
+      [0, 0, 1], [0, 0, 1]
+    ];
+
+    function buildB(failedSet) {
+      const B = Array.from({ length: 6 }, () => Array(6).fill(0));
+      for (let i = 0; i < 6; i++) {
+        if (failedSet.has(i)) continue;
+        const [px, py, pz] = POS[i], [fx, fy, fz] = DIR[i];
+        B[0][i] = fx; B[1][i] = fy; B[2][i] = fz;
+        B[3][i] = py * fz - pz * fy;
+        B[4][i] = pz * fx - px * fz;
+        B[5][i] = px * fy - py * fx;
+      }
+      return B;
+    }
+
+    // Damped least-squares solver for B^+ * tau = B^T (B B^T + eps I)^-1 tau
+    function solve6x6(A, b) {
+      const n = 6;
+      const M = A.map((r, i) => [...r, b[i]]);
+      for (let col = 0; col < n; col++) {
+        let piv = col;
+        for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+        [M[col], M[piv]] = [M[piv], M[col]];
+        const div = M[col][col];
+        if (Math.abs(div) < 1e-10) continue;
+        for (let c = col; c <= n; c++) M[col][c] /= div;
+        for (let r = 0; r < n; r++) {
+          if (r === col) continue;
+          const f = M[r][col];
+          for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+        }
+      }
+      return M.map((r) => r[n]);
+    }
+
+    function allocateLive(tau, failedSet) {
+      const B = buildB(failedSet);
+      const BBT = Array.from({ length: 6 }, (_, r) =>
+        Array.from({ length: 6 }, (_, c) => {
+          let s = r === c ? 1e-8 : 0;
+          for (let k = 0; k < 6; k++) s += B[r][k] * B[c][k];
+          return s;
+        })
+      );
+      const y = solve6x6(BBT, tau);
+      let u = Array.from({ length: 6 }, (_, i) => {
+        if (failedSet.has(i)) return 0;
+        let s = 0;
+        for (let r = 0; r < 6; r++) s += B[r][i] * y[r];
+        return s;
+      });
+      const maxAbs = Math.max(...u.map(Math.abs));
+      let scale = 1.0;
+      if (maxAbs > 20.0) {
+        scale = 20.0 / maxAbs;
+        u = u.map((v) => v * scale);
+      }
+      const achieved = Array.from({ length: 6 }, (_, r) =>
+        B[r].reduce((acc, v, i) => acc + v * u[i], 0)
+      );
+      return { u, achieved, scale };
+    }
+
+    function updateMixer() {
+      const fx = Number(document.getElementById("in-fx").value);
+      const fy = Number(document.getElementById("in-fy").value);
+      const fz = Number(document.getElementById("in-fz").value);
+      const mz = Number(document.getElementById("in-mz").value);
+      document.getElementById("lbl-fx").textContent = `${fx} N`;
+      document.getElementById("lbl-fy").textContent = `${fy} N`;
+      document.getElementById("lbl-fz").textContent = `${fz} N`;
+      document.getElementById("lbl-mz").textContent = `${mz} N·m`;
+
+      const failed = new Set(
+        [...document.querySelectorAll(".fault-cb:checked")].map((el) => Number(el.value))
+      );
+      const { u, achieved, scale } = allocateLive([fx, fy, fz, 0, 0, mz], failed);
+      const names = ["H1 (FL)", "H2 (FR)", "H3 (RR)", "H4 (RL)", "V1 (VL)", "V2 (VR)"];
+      const container = document.getElementById("mixerBars");
+      container.innerHTML = u.map((val, i) => {
+        const isFault = failed.has(i);
+        const pct = Math.min(100, (Math.abs(val) / 20.0) * 100);
+        const col = isFault ? "#ef4444" : (val >= 0 ? "#2dd4bf" : "#f59e0b");
+        return `<div class="bar-row">
+          <span>${names[i]}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col};"></div></div>
+          <span style="text-align:right;color:${isFault ? '#fca5a5' : '#e2e8f0'}">${isFault ? 'FAULT' : val.toFixed(1) + ' N'}</span>
+        </div>`;
+      }).join("");
+      document.getElementById("mixerSummary").textContent =
+        `Achieved Wrench: Fx=${achieved[0].toFixed(1)} N, Fy=${achieved[1].toFixed(1)} N, Fz=${achieved[2].toFixed(1)} N, Mz=${achieved[5].toFixed(2)} N·m | Scale=${(scale * 100).toFixed(0)}%`;
+    }
+
+    ["in-fx", "in-fy", "in-fz", "in-mz"].forEach((id) =>
+      document.getElementById(id).addEventListener("input", updateMixer)
+    );
+    document.querySelectorAll(".fault-cb").forEach((el) => el.addEventListener("change", updateMixer));
+    updateMixer();
+
+    // 3. Canvas Plot Helpers
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(320, rect.width || 560);
+      const h = Math.max(220, rect.height || 270);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function drawLineChart(canvas, xs, series, xLabel, yLabel) {
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pad = { l: 48, r: 16, t: 24, b: 32 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const xMin = Math.min(...xs), xMax = Math.max(...xs);
+      const allY = series.flatMap((s) => s.ys);
+      let yMin = Math.min(...allY), yMax = Math.max(...allY);
+      if (Math.abs(yMax - yMin) < 1e-6) { yMin -= 1; yMax += 1; }
+      const yPad = (yMax - yMin) * 0.1;
+      yMin -= yPad; yMax += yPad;
+
+      const mx = (x) => pad.l + ((x - xMin) / (xMax - xMin || 1)) * pw;
+      const my = (y) => pad.t + ph - ((y - yMin) / (yMax - yMin || 1)) * ph;
+
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const yy = pad.t + (ph * i) / 4;
+        ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+        const val = yMax - ((yMax - yMin) * i) / 4;
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px ui-monospace, Menlo, monospace";
+        ctx.fillText(val.toFixed(2), 4, yy + 4);
+      }
+
+      series.forEach((s, idx) => {
+        ctx.beginPath();
+        s.ys.forEach((y, i) => {
+          const px = mx(xs[i]), py = my(y);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.fillStyle = s.color;
+        ctx.font = "11px sans-serif";
+        ctx.fillText("● " + s.label, pad.l + idx * 145, 15);
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px sans-serif";
+      ctx.fillText(xLabel, pad.l + pw / 2 - 30, h - 8);
+      ctx.fillText(yLabel, 6, 14);
+    }
+
+    function drawGatePlot(canvas, gateData) {
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pad = { l: 44, r: 16, t: 24, b: 30 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+      const mx = (x) => pad.l + (x / 10.0) * pw;
+      const my = (y) => pad.t + ph * (0.5 - y / 1.4);
+
+      // Safe envelope
+      ctx.fillStyle = "rgba(34, 197, 94, 0.14)";
+      ctx.fillRect(pad.l, my(0.225), pw, my(-0.225) - my(0.225));
+
+      // Grid
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      [-0.5, -0.225, 0, 0.225, 0.5].forEach((y) => {
+        ctx.beginPath(); ctx.moveTo(pad.l, my(y)); ctx.lineTo(pad.l + pw, my(y)); ctx.stroke();
+      });
+
+      // Gate posts at x=8
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 4;
+      [[-0.7, -0.5], [0.5, 0.7]].forEach(([y1, y2]) => {
+        ctx.beginPath(); ctx.moveTo(mx(8), my(y1)); ctx.lineTo(mx(8), my(y2)); ctx.stroke();
+      });
+
+      const colors = ["#38bdf8", "#f59e0b", "#22c55e", "#f472b6"];
+      gateData.sample_trajectories.forEach((traj, idx) => {
+        ctx.beginPath();
+        traj.x.forEach((x, i) => {
+          const px = mx(x), py = my(traj.y[i]);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.strokeStyle = colors[idx % colors.length];
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px ui-monospace, Menlo, monospace";
+      ctx.fillText("Gate x=8.0m (Aperture 1.0m | Safe ±22.5cm)", pad.l + 4, 15);
+      ctx.fillText("+0.5m", 4, my(0.5) + 4);
+      ctx.fillText(" 0.0m", 4, my(0) + 4);
+      ctx.fillText("-0.5m", 4, my(-0.5) + 4);
+    }
+
+    // 4. Mission Replay Animation (Gate + RL Maze)
+    let replayProgress = 0, replayRunning = false, replayLast = 0;
+    function drawReplay(suite) {
+      if (!suite || !suite.rovc_demo) return;
+      const demo = suite.rovc_demo;
+      const canvas = document.getElementById("replayCanvas");
+      const { ctx, w, h } = setupCanvas(canvas);
+      const compact = w < 520;
+      const boxes = compact
+        ? [{ x: 10, y: 24, w: w - 20, h: h / 2 - 30 }, { x: 10, y: h / 2 + 20, w: w - 20, h: h / 2 - 30 }]
+        : [{ x: 10, y: 26, w: w / 2 - 20, h: h - 46 }, { x: w / 2 + 10, y: 26, w: w / 2 - 20, h: h - 46 }];
+
+      // Gate panel
+      const g = boxes[0];
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "600 12px sans-serif";
+      ctx.fillText("1. Task 1 Gate (PID Centerline)", g.x, g.y - 8);
+      ctx.fillStyle = "#0b1220"; ctx.fillRect(g.x, g.y, g.w, g.h);
+      const gmap = (x, y) => [g.x + (x / 10) * g.w, g.y + g.h * (0.5 - y / 1.4)];
+      ctx.fillStyle = "rgba(34, 197, 94, 0.14)";
+      ctx.fillRect(g.x, gmap(0, 0.225)[1], g.w, gmap(0, -0.225)[1] - gmap(0, 0.225)[1]);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
+      [-0.5, 0.5].forEach((yy) => {
+        const p = gmap(demo.gate.gate_x_m, yy);
+        ctx.beginPath(); ctx.moveTo(p[0], p[1] - 10); ctx.lineTo(p[0], p[1] + 10); ctx.stroke();
+      });
+      const gp = demo.gate.path;
+      const gn = Math.max(1, Math.min(gp.length, Math.floor(replayProgress * (gp.length - 1)) + 1));
+      ctx.beginPath();
+      gp.slice(0, gn).forEach((pt, i) => {
+        const q = gmap(pt[0], pt[1]);
+        if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      });
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4; ctx.stroke();
+      const curG = gmap(...gp[gn - 1]);
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(curG[0], curG[1], 5, 0, Math.PI * 2); ctx.fill();
+
+      // Maze panel
+      const m = boxes[1], mz = demo.maze, b = mz.arena_bounds_m;
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "600 12px sans-serif";
+      ctx.fillText("2. Task 3 Maze (Q-Learning + Shield)", m.x, m.y - 8);
+      ctx.fillStyle = "#0b1220"; ctx.fillRect(m.x, m.y, m.w, m.h);
+      const scale = Math.min(m.w / (b[1] - b[0]), m.h / (b[3] - b[2]));
+      const ox = m.x + (m.w - (b[1] - b[0]) * scale) / 2;
+      const oy = m.y + (m.h - (b[3] - b[2]) * scale) / 2;
+      const mmap = (x, y) => [ox + (x - b[0]) * scale, oy + (b[3] - y) * scale];
+
+      mz.obstacles.forEach((ob) => {
+        const p = mmap(...ob.center);
+        ctx.fillStyle = "rgba(239, 68, 68, 0.16)";
+        ctx.beginPath(); ctx.arc(p[0], p[1], (ob.radius + 0.22) * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath(); ctx.arc(p[0], p[1], ob.radius * scale, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const mn = Math.max(1, Math.min(mz.path.length, Math.floor(replayProgress * (mz.path.length - 1)) + 1));
+      ctx.beginPath();
+      mz.path.slice(0, mn).forEach((pt, i) => {
+        const q = mmap(pt[0], pt[1]);
+        if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      });
+      ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 2.4; ctx.stroke();
+
+      const goal = mmap(...mz.goal);
+      ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(goal[0], goal[1], 6, 0, Math.PI * 2); ctx.fill();
+      const curM = mmap(...mz.path[mn - 1]);
+      const sh = mn > 1 && mz.shielded_by_step[mn - 2];
+      ctx.fillStyle = sh ? "#f59e0b" : "#a78bfa";
+      ctx.beginPath(); ctx.arc(curM[0], curM[1], 5.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function stepReplay(ts) {
+      if (!replayRunning) return;
+      if (!replayLast) replayLast = ts;
+      replayProgress = Math.min(1, replayProgress + (ts - replayLast) / 6500);
+      replayLast = ts;
+      drawReplay(window.__simSuite);
+      if (replayProgress < 1) requestAnimationFrame(stepReplay);
+      else {
+        replayRunning = false;
+        document.getElementById("btnReplayPlay").textContent = "Play";
+      }
+    }
+
+    document.getElementById("btnReplayPlay").addEventListener("click", () => {
+      if (replayProgress >= 1) replayProgress = 0;
+      replayRunning = !replayRunning;
+      replayLast = 0;
+      document.getElementById("btnReplayPlay").textContent = replayRunning ? "Pause" : "Play";
+      if (replayRunning) requestAnimationFrame(stepReplay);
+    });
+    document.getElementById("btnReplayReset").addEventListener("click", () => {
+      replayRunning = false;
+      replayProgress = 0;
+      document.getElementById("btnReplayPlay").textContent = "Play";
+      drawReplay(window.__simSuite);
+    });
+
+    function drawAllPlots(suite) {
+      replayProgress = replayProgress || 1;
+      drawReplay(suite);
+      drawLineChart(
+        document.getElementById("stepCanvas"),
+        suite.step_6dof.t,
+        [
+          { label: "Surge Pos X (m)", ys: suite.step_6dof.x, color: "#38bdf8" },
+          { label: "Surge Vel u (m/s)", ys: suite.step_6dof.u, color: "#2dd4bf" },
+        ],
+        "Time (s)",
+        "X / u"
+      );
+      drawLineChart(
+        document.getElementById("pidCanvas"),
+        suite.depth_pid.t,
+        [
+          { label: "Depth (m)", ys: suite.depth_pid.depth_m, color: "#22c55e" },
+          { label: "Error (m)", ys: suite.depth_pid.error_m, color: "#f59e0b" },
+        ],
+        "Time (s)",
+        "Depth (m)"
+      );
+      drawGatePlot(document.getElementById("gateCanvas"), suite.gate_samples);
+    }
+
+    // 5. Load real exported simulation JSON
+    fetch("output/web-sim-suite.json")
+      .then((r) => r.json())
+      .then((suite) => {
+        window.__simSuite = suite;
+        document.getElementById("kpi-rank").textContent = `Rank ${suite.thruster_allocation.matrix_rank} / 6`;
+        document.getElementById("kpi-rl-states").textContent = `${suite.rovc_demo.learned_policy_states.toLocaleString()} states`;
+
+        const demo = suite.rovc_demo;
+        document.getElementById("replayInfo").textContent =
+          `Gate centerline error: ${(demo.gate.error_at_gate_m * 100).toFixed(3)} cm (pass=${demo.gate.passed_centerline_check}) · RL Maze: ${demo.maze.steps} steps, goal=${demo.maze.reached_goal}, collisions=${demo.maze.collision}, shield activations=${demo.maze.shielded_steps}.`;
+        document.getElementById("fsmTrace").innerHTML = demo.mission_states
+          .map((s) => `<span class="fsm-chip">${s}</span>`).join("");
+
+        document.getElementById("stepStats").textContent =
+          `dt=${suite.step_6dof.dt_s}s · Terminal speed at 20 N surge: ${suite.step_6dof.terminal_speed_m_s} m/s · Distance in 5s: ${suite.step_6dof.final_distance_m} m.`;
+
+        const lastPidIdx = suite.depth_pid.depth_m.length - 1;
+        document.getElementById("pidStats").textContent =
+          `Start ${suite.depth_pid.initial_depth_m} m → Target ${suite.depth_pid.target_depth_m} m · Depth at 7.9s: ${suite.depth_pid.depth_m[lastPidIdx].toFixed(2)} m · Final PWM: ${suite.depth_pid.pwm[lastPidIdx]}.`;
+
+        document.getElementById("gateStats").textContent = suite.gate_samples.sample_trajectories
+          .map((t) => `${t.name}: ${t.error_at_gate_cm >= 0 ? "+" : ""}${t.error_at_gate_cm} cm`)
+          .join(" | ");
+
+        // Fault table
+        const tbody = document.querySelector("#faultTable tbody");
+        tbody.innerHTML = suite.thruster_allocation.fault_cases.map((fc) => `
+          <tr>
+            <td>${fc.label}</td>
+            <td class="mono">${fc.max_surge_n.toFixed(2)} N</td>
+            <td class="mono">${fc.capability_pct.toFixed(1)}%</td>
+            <td class="mono">[${fc.cruise_15n_motors.map((v) => v.toFixed(1)).join(", ")}]</td>
+          </tr>
+        `).join("");
+        document.getElementById("svdNote").textContent =
+          `Singular values: [${suite.thruster_allocation.singular_values.join(", ")}] · ${suite.thruster_allocation.note}`;
+
+        // Monte Carlo table (if exported)
+        const mcBody = document.querySelector("#mcTable tbody");
+        const mcRows = suite.monte_carlo || [];
+        if (mcRows.length) {
+          mcBody.innerHTML = mcRows.map((m) => `
+            <tr>
+              <td>${m.scenario}</td>
+              <td class="mono">${m.trials}</td>
+              <td class="mono" style="color:${m.pass_rate >= 99 ? '#4ade80' : '#fbbf24'}">${m.pass_rate.toFixed(2)}% (${m.passes}/${m.trials})</td>
+              <td class="mono">${m.mean_error_cm >= 0 ? "+" : ""}${m.mean_error_cm.toFixed(2)} cm</td>
+              <td class="mono">${m.std_error_cm.toFixed(2)} cm</td>
+            </tr>
+          `).join("");
+        } else {
+          mcBody.innerHTML = `<tr><td colspan="5" class="muted">Monte Carlo summary pending export.</td></tr>`;
+        }
+
+        // Vision stats
+        const st = suite.vision.seathru;
+        document.getElementById("visionSeaThruStats").textContent =
+          `Gains [B,G,R]: [${st.gains_bgr.join(", ")}] · Detected: ${st.detected} · Center: ${st.center_px} · Est. Range: ${st.estimated_dist_m} m.`;
+        const cl = suite.vision.clahe_wb;
+        document.getElementById("visionClaheStats").textContent =
+          `Original Mean BGR: [${cl.original_mean_bgr.join(", ")}] → Restored Mean BGR: [${cl.enhanced_mean_bgr.join(", ")}].`;
+
+        if (panels.sims.classList.contains("active")) drawAllPlots(suite);
+      });
+
+    window.addEventListener("resize", () => {
+      if (panels.sims.classList.contains("active") && window.__simSuite) drawAllPlots(window.__simSuite);
+    });
+  </script>
+</body>
+</html>
