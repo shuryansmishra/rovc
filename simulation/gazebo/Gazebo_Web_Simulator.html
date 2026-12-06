@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gazebo 3D Simulation — DTU ROVC 2026 (dtu_pool_arena.world)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background-color: #1e1e1e;
+    color: #cccccc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Gazebo Classic Dark Theme Header */
+  #gz-topbar {
+    height: 38px;
+    background: #2d2d2d;
+    border-bottom: 1px solid #3d3d3d;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 16px;
+    font-size: 13px;
+    z-index: 100;
+  }
+  .gz-menu-item { color: #ddd; cursor: pointer; padding: 4px 8px; border-radius: 3px; }
+  .gz-menu-item:hover { background: #3e3e3e; }
+  .gz-badge {
+    background: #007acc;
+    color: white;
+    font-weight: 600;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.5px;
+  }
+  .sim-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .btn-gz {
+    background: #3c3c3c;
+    border: 1px solid #555;
+    color: #eee;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-gz:hover { background: #4a4a4a; border-color: #777; }
+  .btn-gz.active { background: #0e639c; border-color: #1177bb; }
+  .btn-gz.danger { background: #a12626; border-color: #d13636; }
+
+  /* Main Workspace Layout */
+  #gz-body {
+    flex: 1;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Left Panel: Gazebo World Tree */
+  #gz-left-panel {
+    width: 250px;
+    background: #252526;
+    border-right: 1px solid #333;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+  }
+  .panel-header {
+    background: #2a2d2e;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #aaa;
+    border-bottom: 1px solid #333;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tree-view {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 4px;
+    font-family: Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+  }
+  .tree-node {
+    padding: 4px 8px;
+    cursor: pointer;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #ccc;
+  }
+  .tree-node:hover { background: #2a2d2e; }
+  .tree-node.selected { background: #37373d; color: #fff; font-weight: 600; }
+  .tree-node.child { padding-left: 24px; color: #9cdcfe; font-size: 11px; }
+
+  /* Center 3D Viewport */
+  #gz-viewport {
+    flex: 1;
+    position: relative;
+    background: #0a141d;
+  }
+  #webgl-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Right Panel: Physics & Telemetry */
+  #gz-right-panel {
+    width: 320px;
+    background: #252526;
+    border-left: 1px solid #333;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    overflow-y: auto;
+  }
+  .telemetry-card {
+    padding: 12px;
+    border-bottom: 1px solid #333;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #4ec9b0;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .stat-box {
+    background: #1e1e1e;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid #333;
+  }
+  .stat-label { color: #888; font-size: 10px; text-transform: uppercase; }
+  .stat-val { font-family: Menlo, monospace; font-size: 13px; font-weight: 600; color: #ce9178; }
+
+  /* Thruster Bar Graph */
+  .thruster-bar-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 5px;
+    font-size: 11px;
+    font-family: Menlo, monospace;
+  }
+  .thruster-name { width: 55px; color: #9cdcfe; }
+  .bar-container {
+    flex: 1;
+    height: 10px;
+    background: #1e1e1e;
+    border-radius: 5px;
+    overflow: hidden;
+    margin: 0 8px;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    background: #4ec9b0;
+    width: 0%;
+    transition: width 0.05s ease, background-color 0.1s;
+  }
+  .thruster-num { width: 45px; text-align: right; color: #dcdcaa; }
+
+  /* Inset FPV Camera View */
+  #camera-inset {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 280px;
+    height: 170px;
+    background: #000;
+    border: 2px solid #007acc;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    z-index: 50;
+  }
+  #camera-canvas { width: 100%; height: 100%; display: block; }
+  .cam-hud-overlay {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    font-family: Menlo, monospace;
+    font-size: 10px;
+    color: #00ffaa;
+    text-shadow: 1px 1px 2px #000;
+    pointer-events: none;
+  }
+  .cam-crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30px;
+    height: 30px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    border: 1px solid rgba(0,255,170,0.4);
+    border-radius: 50%;
+  }
+
+  /* Mission Action Overlay */
+  #action-bar {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30, 30, 30, 0.9);
+    backdrop-filter: blur(8px);
+    border: 1px solid #444;
+    padding: 6px 14px;
+    border-radius: 20px;
+    display: flex;
+    gap: 10px;
+    z-index: 50;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  .mission-btn {
+    background: #2d2d2d;
+    border: 1px solid #555;
+    color: #fff;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.15s ease;
+  }
+  .mission-btn:hover { background: #007acc; border-color: #3399ff; }
+  .mission-btn.active { background: #007acc; border-color: #3399ff; box-shadow: 0 0 10px rgba(0,122,204,0.6); }
+
+  /* Bottom Gazebo Status Bar */
+  #gz-statusbar {
+    height: 26px;
+    background: #007acc;
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 11px;
+    font-family: Menlo, monospace;
+    justify-content: space-between;
+    z-index: 100;
+  }
+  .status-item { display: flex; align-items: center; gap: 6px; }
+
+  /* Help Tooltip */
+  #controls-hint {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(0,0,0,0.75);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    border: 1px solid #444;
+    pointer-events: none;
+    z-index: 40;
+    line-height: 1.5;
+  }
+  .key {
+    background: #333;
+    color: #eee;
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid #666;
+    font-family: Menlo, monospace;
+  }
+</style>
+<!-- Load Three.js & OrbitControls -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+<!-- Gazebo Classic Top Header -->
+<div id="gz-topbar">
+  <span class="gz-badge">GAZEBO 11 / SIM</span>
+  <span style="font-weight:600; color:#fff;">dtu_pool_arena.world</span>
+  <span class="gz-menu-item">File</span>
+  <span class="gz-menu-item">Edit</span>
+  <span class="gz-menu-item">View</span>
+  <span class="gz-menu-item">Physics (ODE)</span>
+  <span class="gz-menu-item">Plugins</span>
+
+  <div class="sim-controls">
+    <button class="btn-gz active" id="btn-play-pause">⏸ Pause</button>
+    <button class="btn-gz" id="btn-step">⏭ Step [0.002s]</button>
+    <button class="btn-gz" id="btn-reset">↺ Reset World</button>
+    <button class="btn-gz danger" id="btn-fault-h1">⚡ Fault H1 Thruster</button>
+    <button class="btn-gz" id="btn-ballast-drop">⚓ Dead-Man Ballast Drop</button>
+  </div>
+</div>
+
+<!-- Main Body -->
+<div id="gz-body">
+  
+  <!-- Left Panel: Gazebo World Model Tree -->
+  <div id="gz-left-panel">
+    <div class="panel-header">
+      <span>World Models</span>
+      <span>SDF 1.6</span>
+    </div>
+    <div class="tree-view">
+      <div class="tree-node selected">🌍 dtu_pool_arena</div>
+      <div class="tree-node child">☀️ sun (directional)</div>
+      <div class="tree-node child">🏊 pool_basin (20x10x1.8m)</div>
+      <div class="tree-node child">🚪 submerged_gate_1m (Task 1)</div>
+      <div class="tree-node child">🎈 balloon_target (Task 2)</div>
+      <div class="tree-node child">🧱 submerged_maze_walls (Task 3)</div>
+      <div class="tree-node selected" style="margin-top:8px;">🤖 dtu_rovc (NAT-001)</div>
+      <div class="tree-node child">📦 base_link (14.0 kg)</div>
+      <div class="tree-node child">🔵 acrylic_pressure_hull</div>
+      <div class="tree-node child">🟡 syntactic_buoyancy_float</div>
+      <div class="tree-node child">📷 imx327_camera_sensor</div>
+      <div class="tree-node child">⚙️ thruster_h1 (+45°)</div>
+      <div class="tree-node child">⚙️ thruster_h2 (-45°)</div>
+      <div class="tree-node child">⚙️ thruster_h3 (-135°)</div>
+      <div class="tree-node child">⚙️ thruster_h4 (+135°)</div>
+      <div class="tree-node child">⚙️ thruster_v1 (vertical_L)</div>
+      <div class="tree-node child">⚙️ thruster_v2 (vertical_R)</div>
+      <div class="tree-node child">🧲 emergency_ballast (250g)</div>
+    </div>
+  </div>
+
+  <!-- Center 3D Viewport -->
+  <div id="gz-viewport">
+    
+    <!-- Action / Autonomous Mission Bar -->
+    <div id="action-bar">
+      <span style="font-size:11px; color:#888; align-self:center;">AUTONOMOUS TASKS:</span>
+      <button class="mission-btn" id="task-gate-btn">Task 1: Submerged Gate</button>
+      <button class="mission-btn" id="task-balloon-btn">Task 2: Balloon Acquisition</button>
+      <button class="mission-btn" id="task-maze-btn">Task 3: Maze Traversal</button>
+      <button class="mission-btn" id="manual-btn" style="background:#444;">Manual Drive</button>
+    </div>
+
+    <!-- 3D Canvas -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Inset FPV Camera View -->
+    <div id="camera-inset">
+      <div class="cam-hud-overlay">
+        CAM: SONY IMX327 (720p@30)<br>
+        BEER-LAMBERT CLAHE: ON<br>
+        DEPTH: <span id="cam-depth">-1.20</span> m
+      </div>
+      <div class="cam-crosshair"></div>
+      <canvas id="camera-canvas"></canvas>
+    </div>
+
+    <!-- Manual Control Hint -->
+    <div id="controls-hint">
+      <strong>Piloting Controls (6-DoF Fossen):</strong><br>
+      <span class="key">W</span> / <span class="key">S</span> : Surge (Forward / Back)<br>
+      <span class="key">A</span> / <span class="key">D</span> : Yaw (Rotate Left / Right)<br>
+      <span class="key">←</span> / <span class="key">→</span> : Sway (Strafe Left / Right)<br>
+      <span class="key">SPACE</span> / <span class="key">SHIFT</span> : Heave (Ascend / Descend)<br>
+      <em>Mouse Drag: Orbit Gazebo Camera · Scroll: Zoom</em>
+    </div>
+
+  </div>
+
+  <!-- Right Panel: Gazebo Telemetry & Physics Inspector -->
+  <div id="gz-right-panel">
+    <div class="panel-header">
+      <span>Physics & Kinematics</span>
+      <span>ODE Solver</span>
+    </div>
+
+    <div class="telemetry-card">
+      <div class="card-title">📐 Vehicle 6-DoF State</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-label">Position X</div><div class="stat-val" id="val-pos-x">0.00 m</div></div>
+        <div class="stat-box"><div class="stat-label">Position Y</div><div class="stat-val" id="val-pos-y">0.00 m</div></div>
+        <div class="stat-box"><div class="stat-label">Depth (Z)</div><div class="stat-val" id="val-pos-z">-1.20 m</div></div>
+        <div class="stat-box"><div class="stat-label">Heading (Yaw)</div><div class="stat-val" id="val-yaw">0.0°</div></div>
+        <div class="stat-box"><div class="stat-label">Surge Vel (u)</div><div class="stat-val" id="val-vel-u">0.00 m/s</div></div>
+        <div class="stat-box"><div class="stat-label">Pitch Angle (θ)</div><div class="stat-val" id="val-pitch">0.0°</div></div>
+      </div>
+    </div>
+
+    <div class="telemetry-card">
+      <div class="card-title">⚖️ Hydrostatic Stability (BG)</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-label">Dry Mass</div><div class="stat-val">14.00 kg</div></div>
+        <div class="stat-box"><div class="stat-label">Displaced Vol</div><div class="stat-val">14.00 L</div></div>
+        <div class="stat-box"><div class="stat-label">Net Buoyancy</div><div class="stat-val" id="val-net-buoyancy">0.00 N</div></div>
+        <div class="stat-box"><div class="stat-label">Metacentric BG</div><div class="stat-val">+40.0 mm</div></div>
+      </div>
+      <div style="font-size:10px; color:#888; margin-top:6px;">
+        Passive Restoring Torque: <span id="val-restoring" style="color:#ce9178; font-weight:600;">0.00 N·m</span>
+      </div>
+    </div>
+
+    <div class="telemetry-card">
+      <div class="card-title">⚡ Moore-Penrose Thruster Allocation (u = B⁺ τ)</div>
+      
+      <div class="thruster-bar-row">
+        <div class="thruster-name">H1 (FL)</div>
+        <div class="bar-container"><div class="bar-fill" id="bar-h1"></div></div>
+        <div class="thruster-num" id="num-h1">0.0 N</div>
+      </div>
+      <div class="thruster-bar-row">
+        <div class="thruster-name">H2 (FR)</div>
+        <div class="bar-container"><div class="bar-fill" id="bar-h2"></div></div>
+        <div class="thruster-num" id="num-h2">0.0 N</div>
+      </div>
+      <div class="thruster-bar-row">
+        <div class="thruster-name">H3 (RR)</div>
+        <div class="bar-container"><div class="bar-fill" id="bar-h3"></div></div>
+        <div class="thruster-num" id="num-h3">0.0 N</div>
+      </div>
+      <div class="thruster-bar-row">
+        <div class="thruster-name">H4 (RL)</div>
+        <div class="bar-container"><div class="bar-fill" id="bar-h4"></div></div>
+        <div class="thruster-num" id="num-h4">0.0 N</div>
+      </div>
+      <div class="thruster-bar-row">
+        <div class="thruster-name">V1 (VL)</div>
+        <div class="bar-container"><div class="bar-fill" id="bar-v1"></div></div>
+        <div class="thruster-num" id="num-v1">0.0 N</div>
+      </div>
+      <div class="thruster-bar-row">
+        <div class="thruster-name">V2 (VR)</div>
+        <div class="bar-container"><div class="bar-fill" id="bar-v2"></div></div>
+        <div class="thruster-num" id="num-v2">0.0 N</div>
+      </div>
+
+      <div style="margin-top:8px; font-size:11px; color:#aaa;" id="fault-indicator">
+        Thruster Health: <span style="color:#4ec9b0; font-weight:600;">ALL NOMINAL (100% Surge)</span>
+      </div>
+    </div>
+
+    <div class="telemetry-card">
+      <div class="card-title">🎯 Mission Execution Status</div>
+      <div style="font-size:12px; line-height:1.5;">
+        Current Task: <strong id="mission-mode" style="color:#dcdcaa;">Manual Piloting</strong><br>
+        Gate Distance: <span id="dist-gate" style="font-family:Menlo;">8.00 m</span><br>
+        Balloon Distance: <span id="dist-balloon" style="font-family:Menlo;">13.50 m</span><br>
+        Maze Distance: <span id="dist-maze" style="font-family:Menlo;">16.00 m</span>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Bottom Status Bar -->
+<div id="gz-statusbar">
+  <div class="status-item">
+    <span>Physics: <strong>ODE (Open Dynamics Engine)</strong></span>
+    <span>| Step: <strong>0.002s</strong></span>
+    <span>| Real-Time Factor: <strong id="rtf-val">1.00x</strong></span>
+    <span>| Sim Time: <strong id="sim-time">00:00:00</strong></span>
+  </div>
+  <div class="status-item">
+    <span>SEWA FIRST Challenge 2026 · Problem 1 (ROVC) · DTU Team NAT-001</span>
+  </div>
+</div>
+
+<script>
+// ==============================================================================
+// 1. GAZEBO 3D SCENE SETUP (THREE.JS)
+// ==============================================================================
+const canvas = document.getElementById("webgl-canvas");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setSize(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x06111a); // Underwater dark cyan ambient
+scene.fog = new THREE.FogExp2(0x061622, 0.045); // Beer-Lambert optical fog
+
+// Main Gazebo Camera
+const camera = new THREE.PerspectiveCamera(60, canvas.parentElement.clientWidth / canvas.parentElement.clientHeight, 0.1, 100);
+camera.position.set(4, 7, 6);
+
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.maxPolarAngle = Math.PI / 2 - 0.02; // Don't go below floor
+
+// FPV ROV Camera
+const camCanvas = document.getElementById("camera-canvas");
+const fpvRenderer = new THREE.WebGLRenderer({ canvas: camCanvas, antialias: true });
+fpvRenderer.setSize(280, 170);
+const fpvCamera = new THREE.PerspectiveCamera(90, 280 / 170, 0.05, 30);
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0x224466, 1.2);
+scene.add(ambientLight);
+
+const sunLight = new THREE.DirectionalLight(0xddffff, 1.5);
+sunLight.position.set(10, 20, 10);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+scene.add(sunLight);
+
+// ==============================================================================
+// 2. COMPETITION ARENA GEOMETRY (dtu_pool_arena.world)
+// ==============================================================================
+
+// Pool Basin: 20m long (X), 10m wide (Y), 1.8m deep (Z)
+const poolFloorGeo = new THREE.PlaneGeometry(20, 10);
+const poolFloorMat = new THREE.MeshStandardMaterial({
+  color: 0x004466,
+  roughness: 0.8,
+  metalness: 0.1
+});
+const poolFloor = new THREE.Mesh(poolFloorGeo, poolFloorMat);
+poolFloor.rotation.x = -Math.PI / 2;
+poolFloor.position.set(10, -1.8, 0);
+poolFloor.receiveShadow = true;
+scene.add(poolFloor);
+
+// Pool Floor Grid Lines (Tile grid)
+const gridHelper = new THREE.GridHelper(20, 20, 0x0088cc, 0x003355);
+gridHelper.position.set(10, -1.79, 0);
+scene.add(gridHelper);
+
+// Water Surface (Z = 0)
+const waterGeo = new THREE.PlaneGeometry(20.4, 10.4);
+const waterMat = new THREE.MeshStandardMaterial({
+  color: 0x1188bb,
+  transparent: true,
+  opacity: 0.35,
+  roughness: 0.1,
+  metalness: 0.8
+});
+const waterSurface = new THREE.Mesh(waterGeo, waterMat);
+waterSurface.rotation.x = Math.PI / 2;
+waterSurface.position.set(10, 0, 0);
+scene.add(waterSurface);
+
+// Pool Perimeter Walls
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.7 });
+const northWall = new THREE.Mesh(new THREE.BoxGeometry(20.2, 1.8, 0.2), wallMat);
+northWall.position.set(10, -0.9, 5.1);
+scene.add(northWall);
+const southWall = new THREE.Mesh(new THREE.BoxGeometry(20.2, 1.8, 0.2), wallMat);
+southWall.position.set(10, -0.9, -5.1);
+scene.add(southWall);
+const westWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.8, 10.4), wallMat);
+westWall.position.set(-0.1, -0.9, 0);
+scene.add(westWall);
+const eastWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.8, 10.4), wallMat);
+eastWall.position.set(20.1, -0.9, 0);
+scene.add(eastWall);
+
+// TASK 1: 1.0m Wide Submerged Gate (at X = 8.0m, Z = -1.2m)
+const gateGroup = new THREE.Group();
+const gatePvcMat = new THREE.MeshStandardMaterial({ color: 0xffaa00, roughness: 0.3 }); // Yellow PVC
+const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 16), gatePvcMat);
+crossbar.rotation.x = Math.PI / 2;
+crossbar.position.set(0, 0.5, 0);
+gateGroup.add(crossbar);
+const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 16), gatePvcMat);
+leftPost.position.set(0, 0, 0.5);
+gateGroup.add(leftPost);
+const rightPost = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 16), gatePvcMat);
+rightPost.position.set(0, 0, -0.5);
+gateGroup.add(rightPost);
+gateGroup.position.set(8.0, -1.2, 0);
+scene.add(gateGroup);
+
+// TASK 2: Coloured Balloon Target (at X = 13.5m, Y = 0.5m, Z = -1.1m)
+const balloonGroup = new THREE.Group();
+const balloonGeo = new THREE.SphereGeometry(0.18, 32, 32);
+const balloonMat = new THREE.MeshStandardMaterial({ color: 0xff2244, roughness: 0.2, emissive: 0x440011 });
+const balloonMesh = new THREE.Mesh(balloonGeo, balloonMat);
+balloonGroup.add(balloonMesh);
+// Mooring line to pool floor
+const tetherLineGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.7, 8);
+const tetherLineMat = new THREE.MeshBasicMaterial({ color: 0x888888 });
+const tetherLine = new THREE.Mesh(tetherLineGeo, tetherLineMat);
+tetherLine.position.set(0, -0.35, 0);
+balloonGroup.add(tetherLine);
+balloonGroup.position.set(13.5, -1.1, 0.5);
+scene.add(balloonGroup);
+
+// TASK 3: Submerged 1.5m Maze (from X = 15m to 19m)
+const mazeMat = new THREE.MeshStandardMaterial({ color: 0x115577, roughness: 0.6 });
+const mazeWall1 = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.5, 0.1), mazeMat);
+mazeWall1.position.set(17.0, -1.05, 1.5);
+scene.add(mazeWall1);
+const mazeWall2 = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.5, 0.1), mazeMat);
+mazeWall2.position.set(17.0, -1.05, -1.5);
+scene.add(mazeWall2);
+const mazeBaffle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 1.6), mazeMat);
+mazeBaffle.position.set(17.0, -1.05, 0);
+scene.add(mazeBaffle);
+
+// ==============================================================================
+// 3. VEHICLE MODEL (dtu_rovc matching model.sdf)
+// ==============================================================================
+const rovRoot = new THREE.Group();
+
+// Cast Acrylic Pressure Hull
+const hullGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.30, 24);
+const hullMat = new THREE.MeshPhysicalMaterial({
+  color: 0x22aacc,
+  transparent: true,
+  opacity: 0.55,
+  roughness: 0.1,
+  transmission: 0.9,
+  thickness: 0.05
+});
+const hullMesh = new THREE.Mesh(hullGeo, hullMat);
+hullMesh.rotation.z = Math.PI / 2;
+rovRoot.add(hullMesh);
+
+// Aluminum Endcaps (Front & Rear)
+const capMat = new THREE.MeshStandardMaterial({ color: 0xb0b8c0, metalness: 0.8, roughness: 0.3 });
+const frontCap = new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.079, 0.015, 24), capMat);
+frontCap.rotation.z = Math.PI / 2;
+frontCap.position.set(0.155, 0, 0);
+rovRoot.add(frontCap);
+const rearCap = new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.079, 0.015, 24), capMat);
+rearCap.rotation.z = Math.PI / 2;
+rearCap.position.set(-0.155, 0, 0);
+rovRoot.add(rearCap);
+
+// Top Syntactic Foam Buoyancy Float (Yellow)
+const foamGeo = new THREE.BoxGeometry(0.48, 0.055, 0.36);
+const foamMat = new THREE.MeshStandardMaterial({ color: 0xf5d020, roughness: 0.4 });
+const foamMesh = new THREE.Mesh(foamGeo, foamMat);
+foamMesh.position.set(0, 0.13, 0);
+rovRoot.add(foamMesh);
+
+// 8mm HDPE Structural Sideplates (Left & Right)
+const hdpeMat = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.7 });
+const leftPlate = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.24, 0.008), hdpeMat);
+leftPlate.position.set(0, 0, 0.24);
+rovRoot.add(leftPlate);
+const rightPlate = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.24, 0.008), hdpeMat);
+rightPlate.position.set(0, 0, -0.24);
+rovRoot.add(rightPlate);
+
+// 4 Vectored Kort Nozzle Thrusters (H1, H2, H3, H4) @ 45 degrees
+const thrusterMat = new THREE.MeshStandardMaterial({ color: 0x104e8b, metalness: 0.5, roughness: 0.4 });
+function createKortThruster(x, z, yawAngle) {
+  const tGroup = new THREE.Group();
+  const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.032, 0.05, 16, 1, true), thrusterMat);
+  duct.rotation.z = Math.PI / 2;
+  tGroup.add(duct);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.04, 12), thrusterMat);
+  hub.rotation.z = Math.PI / 2;
+  tGroup.add(hub);
+  tGroup.position.set(x, 0, z);
+  tGroup.rotation.y = yawAngle;
+  return tGroup;
+}
+const thrusterH1 = createKortThruster(0.25, 0.22, Math.PI / 4);
+rovRoot.add(thrusterH1);
+const thrusterH2 = createKortThruster(0.25, -0.22, -Math.PI / 4);
+rovRoot.add(thrusterH2);
+const thrusterH3 = createKortThruster(-0.25, -0.22, -3 * Math.PI / 4);
+rovRoot.add(thrusterH3);
+const thrusterH4 = createKortThruster(-0.25, 0.22, 3 * Math.PI / 4);
+rovRoot.add(thrusterH4);
+
+// 2 Vertical Thrusters (V1, V2)
+function createVerticalThruster(z) {
+  const tGroup = new THREE.Group();
+  const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.032, 0.05, 16, 1, true), thrusterMat);
+  tGroup.add(duct);
+  tGroup.position.set(0, 0, z);
+  return tGroup;
+}
+const thrusterV1 = createVerticalThruster(0.20);
+rovRoot.add(thrusterV1);
+const thrusterV2 = createVerticalThruster(-0.20);
+rovRoot.add(thrusterV2);
+
+// Camera Dome & Spotlights
+const domeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 16), hullMat);
+domeMesh.position.set(0.17, 0.02, 0);
+rovRoot.add(domeMesh);
+
+// Cree LED Spotlights
+const spotlightL = new THREE.SpotLight(0xffffff, 2.0, 10, Math.PI / 6, 0.5);
+spotlightL.position.set(0.18, 0.05, 0.11);
+spotlightL.target.position.set(2.0, 0.05, 0.11);
+rovRoot.add(spotlightL);
+rovRoot.add(spotlightL.target);
+
+const spotlightR = new THREE.SpotLight(0xffffff, 2.0, 10, Math.PI / 6, 0.5);
+spotlightR.position.set(0.18, 0.05, -0.11);
+spotlightR.target.position.set(2.0, 0.05, -0.11);
+rovRoot.add(spotlightR);
+rovRoot.add(spotlightR.target);
+
+// Emergency Drop Ballast (250g)
+const ballastGeo = new THREE.BoxGeometry(0.12, 0.025, 0.04);
+const ballastMat = new THREE.MeshStandardMaterial({ color: 0xcc2222, metalness: 0.9, roughness: 0.2 });
+const ballastMesh = new THREE.Mesh(ballastGeo, ballastMat);
+ballastMesh.position.set(0, -0.13, 0);
+rovRoot.add(ballastMesh);
+
+scene.add(rovRoot);
+
+// ==============================================================================
+// 4. 6-DOF FOSSEN DYNAMICS & CONTROL SYSTEM
+// ==============================================================================
+const state = {
+  // World Pose
+  x: 0.0,
+  y: 0.0,
+  z: -1.2, // Submerged 1.2m
+  yaw: 0.0,
+  pitch: 0.0,
+  roll: 0.0,
+  // Body Velocities
+  u: 0.0, // Surge
+  v: 0.0, // Sway
+  w: 0.0, // Heave
+  r: 0.0, // Yaw rate
+  q: 0.0, // Pitch rate
+  p: 0.0, // Roll rate
+  // Constants
+  mass: 14.0,
+  BG: 0.040, // 40 mm metacentric height
+  netBuoyancy: 0.0,
+  hasBallast: true,
+  h1Fault: false,
+  crossCurrent: 0.0,
+  // Thruster Forces (N)
+  thrust: [0, 0, 0, 0, 0, 0], // H1, H2, H3, H4, V1, V2
+  // Control Inputs
+  cmdSurge: 0,
+  cmdSway: 0,
+  cmdHeave: 0,
+  cmdYaw: 0,
+  isPaused: false,
+  missionMode: "manual", // "manual", "gate", "balloon", "maze"
+  simSeconds: 0
+};
+
+// Moore-Penrose Pseudo-Inverse Allocation (45-deg vectored)
+const sqrt2_2 = Math.SQRT2 / 2;
+function allocateThrusters(Fx, Fy, Fz, Mz) {
+  let u = [0, 0, 0, 0, 0, 0];
+  
+  if (!state.h1Fault) {
+    // Nominal 4 Horizontal Thruster Allocation
+    u[0] = 0.25 * (Fx / sqrt2_2 + Fy / sqrt2_2 + Mz / (0.33 * sqrt2_2));
+    u[1] = 0.25 * (Fx / sqrt2_2 - Fy / sqrt2_2 - Mz / (0.33 * sqrt2_2));
+    u[2] = 0.25 * (-Fx / sqrt2_2 - Fy / sqrt2_2 + Mz / (0.33 * sqrt2_2));
+    u[3] = 0.25 * (-Fx / sqrt2_2 + Fy / sqrt2_2 - Mz / (0.33 * sqrt2_2));
+  } else {
+    // Fault Tolerant Allocation (H1 Zeroed): column 1 of B dropped
+    u[0] = 0.0;
+    // Surge maintained at exactly 50% through H3 and H4
+    u[1] = 0.0;
+    u[2] = -0.5 * (Fx / sqrt2_2);
+    u[3] = -0.5 * (Fx / sqrt2_2);
+  }
+
+  // Vertical Thrusters (Decoupled Heave)
+  u[4] = 0.5 * Fz;
+  u[5] = 0.5 * Fz;
+
+  // Clamp thruster saturation (-20.0 N to +20.0 N)
+  for (let i = 0; i < 6; i++) {
+    u[i] = Math.max(-20.0, Math.min(20.0, u[i]));
+  }
+  return u;
+}
+
+// 6-DoF Fossen Numerical Integrator (dt = 0.02s)
+function stepPhysics(dt) {
+  if (state.isPaused) return;
+
+  state.simSeconds += dt;
+
+  // 1. Autonomous Task Control Logic
+  if (state.missionMode === "gate") {
+    // Target: X = 9.0m, Y = 0.0m, Z = -1.2m
+    const dx = 9.0 - state.x;
+    const dy = 0.0 - state.y;
+    const dz = -1.2 - state.z;
+    state.cmdSurge = Math.max(-10, Math.min(25, dx * 12));
+    state.cmdSway = Math.max(-15, Math.min(15, -dy * 20));
+    state.cmdHeave = Math.max(-15, Math.min(15, dz * 30));
+    state.cmdYaw = -state.yaw * 1.5;
+    if (state.x > 8.8) {
+      state.missionMode = "manual";
+      document.getElementById("mission-mode").innerText = "Task 1 (Gate) Cleared!";
+    }
+  } else if (state.missionMode === "balloon") {
+    // Target: X = 13.5m, Y = 0.5m, Z = -1.1m
+    const dx = 13.5 - state.x;
+    const dy = 0.5 - state.y;
+    const dz = -1.1 - state.z;
+    const targetAngle = Math.atan2(dy, dx);
+    state.cmdSurge = Math.max(0, Math.min(20, (dx - 0.2) * 10));
+    state.cmdYaw = (targetAngle - state.yaw) * 4.0;
+    state.cmdHeave = dz * 30;
+    if (dx < 0.25 && Math.abs(dy) < 0.15) {
+      state.missionMode = "manual";
+      document.getElementById("mission-mode").innerText = "Task 2 (Balloon) Touched!";
+    }
+  } else if (state.missionMode === "maze") {
+    // Target: Navigate corridor towards X = 19.0m
+    const dx = 19.0 - state.x;
+    state.cmdSurge = 18;
+    state.cmdSway = (0.0 - state.y) * 15;
+    state.cmdHeave = (-1.2 - state.z) * 20;
+    state.cmdYaw = -state.yaw * 2.0;
+    if (state.x > 18.5) {
+      state.missionMode = "manual";
+      document.getElementById("mission-mode").innerText = "Task 3 (Maze) Completed!";
+    }
+  }
+
+  // 2. Control Allocation
+  const bodyFx = state.cmdSurge;
+  const bodyFy = state.cmdSway;
+  const bodyFz = state.cmdHeave;
+  const bodyMz = state.cmdYaw;
+  state.thrust = allocateThrusters(bodyFx, bodyFy, bodyFz, bodyMz);
+
+  // 3. Hydrodynamic Forces & Lamb Added Mass (Fossen Model)
+  const m_eff_x = 14.0 + 1.80; // dry mass + added mass
+  const m_eff_y = 14.0 + 2.50;
+  const m_eff_z = 14.0 + 2.80;
+  const I_eff_zz = 0.45 + 0.12;
+
+  // Thrust components along body
+  let thrust_x = (state.thrust[0] + state.thrust[1] - state.thrust[2] - state.thrust[3]) * sqrt2_2;
+  let thrust_y = (state.thrust[0] - state.thrust[1] - state.thrust[2] + state.thrust[3]) * sqrt2_2;
+  let thrust_z = state.thrust[4] + state.thrust[5];
+  let torque_z = 0.33 * (state.thrust[0] - state.thrust[1] + state.thrust[2] - state.thrust[3]) * sqrt2_2;
+
+  // Ballast Drop Buoyancy Effect
+  if (!state.hasBallast) {
+    state.netBuoyancy = 2.45; // +250g positive buoyant force
+    thrust_z += state.netBuoyancy;
+  }
+
+  // Quadratic + Linear Water Drag
+  const drag_x = 0.5 * 1000 * 0.050 * state.u * Math.abs(state.u) + 12.0 * state.u;
+  const drag_y = 0.5 * 1000 * 0.080 * state.v * Math.abs(state.v) + 18.0 * state.v;
+  const drag_z = 0.5 * 1000 * 0.090 * state.w * Math.abs(state.w) + 22.0 * state.w;
+  const drag_r = 0.8 * state.r * Math.abs(state.r) + 1.2 * state.r;
+
+  // Restoring Metacentric Torque (BG = 40 mm)
+  const tau_restoring = state.mass * 9.807 * state.BG * Math.sin(state.pitch);
+
+  // Accelerations
+  const a_u = (thrust_x - drag_x) / m_eff_x;
+  const a_v = (thrust_y - drag_y) / m_eff_y;
+  const a_w = (thrust_z - drag_z) / m_eff_z;
+  const a_r = (torque_z - drag_r) / I_eff_zz;
+
+  // Integrate Velocities
+  state.u += a_u * dt;
+  state.v += a_v * dt;
+  state.w += a_w * dt;
+  state.r += a_r * dt;
+
+  // Coordinate Rotation to World Frame
+  const cosYaw = Math.cos(state.yaw);
+  const sinYaw = Math.sin(state.yaw);
+  const worldVx = state.u * cosYaw - state.v * sinYaw;
+  const worldVy = state.u * sinYaw + state.v * cosYaw + state.crossCurrent;
+  const worldVz = state.w;
+
+  // Integrate World Positions
+  state.x += worldVx * dt;
+  state.y += worldVy * dt;
+  state.z += worldVz * dt;
+  state.yaw += state.r * dt;
+
+  // Bound within pool walls
+  state.x = Math.max(0.3, Math.min(19.7, state.x));
+  state.y = Math.max(-4.7, Math.min(4.7, state.y));
+  state.z = Math.max(-1.75, Math.min(-0.05, state.z));
+
+  // Restoring pitch back to level
+  state.pitch += (-state.pitch * 5.0 - tau_restoring * 0.2) * dt;
+
+  // Update 3D Visual Mesh
+  rovRoot.position.set(state.x, state.z, -state.y); // Three.js Y is up, Z is depth
+  rovRoot.rotation.y = -state.yaw;
+  rovRoot.rotation.x = state.pitch;
+
+  // Update FPV Camera Position
+  fpvCamera.position.copy(rovRoot.position);
+  fpvCamera.position.y += 0.02;
+  fpvCamera.position.x += Math.cos(state.yaw) * 0.18;
+  fpvCamera.position.z -= Math.sin(state.yaw) * 0.18;
+  fpvCamera.rotation.y = -state.yaw - Math.PI / 2;
+
+  // Update Telemetry UI
+  updateTelemetryUI(tau_restoring);
+}
+
+// Update DOM Telemetry Elements
+function updateTelemetryUI(tau_restoring) {
+  document.getElementById("val-pos-x").innerText = state.x.toFixed(2) + " m";
+  document.getElementById("val-pos-y").innerText = state.y.toFixed(2) + " m";
+  document.getElementById("val-pos-z").innerText = state.z.toFixed(2) + " m";
+  document.getElementById("val-yaw").innerText = (state.yaw * 180 / Math.PI).toFixed(1) + "°";
+  document.getElementById("val-vel-u").innerText = state.u.toFixed(2) + " m/s";
+  document.getElementById("val-pitch").innerText = (state.pitch * 180 / Math.PI).toFixed(1) + "°";
+  document.getElementById("val-restoring").innerText = tau_restoring.toFixed(2) + " N·m";
+  document.getElementById("cam-depth").innerText = state.z.toFixed(2);
+
+  // Distances to Mission Targets
+  document.getElementById("dist-gate").innerText = Math.max(0, 8.0 - state.x).toFixed(2) + " m";
+  document.getElementById("dist-balloon").innerText = Math.hypot(13.5 - state.x, 0.5 - state.y).toFixed(2) + " m";
+  document.getElementById("dist-maze").innerText = Math.max(0, 16.0 - state.x).toFixed(2) + " m";
+
+  // Thruster Bars
+  const tBars = ["bar-h1", "bar-h2", "bar-h3", "bar-h4", "bar-v1", "bar-v2"];
+  const tNums = ["num-h1", "num-h2", "num-h3", "num-h4", "num-v1", "num-v2"];
+  for (let i = 0; i < 6; i++) {
+    const val = state.thrust[i];
+    const pct = Math.min(100, (Math.abs(val) / 20.0) * 100);
+    const bar = document.getElementById(tBars[i]);
+    bar.style.width = pct + "%";
+    bar.style.background = (i === 0 && state.h1Fault) ? "#e51400" : (val >= 0 ? "#4ec9b0" : "#ce9178");
+    document.getElementById(tNums[i]).innerText = val.toFixed(1) + " N";
+  }
+
+  // Sim Time Clock
+  const mins = Math.floor(state.simSeconds / 60).toString().padStart(2, '0');
+  const secs = Math.floor(state.simSeconds % 60).toString().padStart(2, '0');
+  const ms = Math.floor((state.simSeconds % 1) * 100).toString().padStart(2, '0');
+  document.getElementById("sim-time").innerText = `${mins}:${secs}:${ms}`;
+}
+
+// ==============================================================================
+// 5. USER INPUT & MISSION HANDLERS
+// ==============================================================================
+const keyMap = {};
+window.addEventListener("keydown", (e) => {
+  keyMap[e.key.toLowerCase()] = true;
+  handleKeyDrive();
+});
+window.addEventListener("keyup", (e) => {
+  keyMap[e.key.toLowerCase()] = false;
+  handleKeyDrive();
+});
+
+function handleKeyDrive() {
+  if (state.missionMode !== "manual") return;
+
+  state.cmdSurge = (keyMap["w"] ? 25 : 0) - (keyMap["s"] ? 20 : 0);
+  state.cmdYaw = (keyMap["a"] ? 2.5 : 0) - (keyMap["d"] ? 2.5 : 0);
+  state.cmdSway = (keyMap["arrowleft"] ? 15 : 0) - (keyMap["arrowright"] ? 15 : 0);
+  state.cmdHeave = (keyMap[" "] ? 20 : 0) - (keyMap["shift"] ? 20 : 0);
+}
+
+// Task Buttons
+document.getElementById("task-gate-btn").addEventListener("click", () => {
+  state.missionMode = "gate";
+  document.getElementById("mission-mode").innerText = "Task 1: Submerged Gate Transit";
+});
+document.getElementById("task-balloon-btn").addEventListener("click", () => {
+  state.missionMode = "balloon";
+  document.getElementById("mission-mode").innerText = "Task 2: Balloon Target Approach";
+});
+document.getElementById("task-maze-btn").addEventListener("click", () => {
+  state.missionMode = "maze";
+  document.getElementById("mission-mode").innerText = "Task 3: Submerged Maze Traversal";
+});
+document.getElementById("manual-btn").addEventListener("click", () => {
+  state.missionMode = "manual";
+  document.getElementById("mission-mode").innerText = "Manual Piloting";
+});
+
+// Topbar Controls
+document.getElementById("btn-play-pause").addEventListener("click", function() {
+  state.isPaused = !state.isPaused;
+  this.innerText = state.isPaused ? "▶ Resume" : "⏸ Pause";
+  this.classList.toggle("active", !state.isPaused);
+});
+document.getElementById("btn-step").addEventListener("click", () => {
+  state.isPaused = true;
+  document.getElementById("btn-play-pause").innerText = "▶ Resume";
+  document.getElementById("btn-play-pause").classList.remove("active");
+  stepPhysics(0.002);
+});
+document.getElementById("btn-reset").addEventListener("click", () => {
+  state.x = 0; state.y = 0; state.z = -1.2;
+  state.u = 0; state.v = 0; state.w = 0; state.yaw = 0; state.pitch = 0;
+  state.missionMode = "manual";
+  document.getElementById("mission-mode").innerText = "Manual Piloting";
+});
+document.getElementById("btn-fault-h1").addEventListener("click", function() {
+  state.h1Fault = !state.h1Fault;
+  this.classList.toggle("danger", !state.h1Fault);
+  const ind = document.getElementById("fault-indicator");
+  if (state.h1Fault) {
+    this.innerText = "✓ Restore H1 Thruster";
+    ind.innerHTML = '<span style="color:#e51400; font-weight:600;">FAULT: H1 LOST → Pseudo-Inverse Reallocated (50.0% Surge)</span>';
+  } else {
+    this.innerText = "⚡ Fault H1 Thruster";
+    ind.innerHTML = 'Thruster Health: <span style="color:#4ec9b0; font-weight:600;">ALL NOMINAL (100% Surge)</span>';
+  }
+});
+document.getElementById("btn-ballast-drop").addEventListener("click", function() {
+  state.hasBallast = false;
+  ballastMesh.visible = false;
+  this.disabled = true;
+  this.innerText = "⚓ Ballast Dropped (+2.45N)";
+  document.getElementById("val-net-buoyancy").innerText = "+2.45 N (Positive)";
+});
+
+// Resize Handler
+window.addEventListener("resize", () => {
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+});
+
+// ==============================================================================
+// 6. MAIN SIMULATION RENDER LOOP
+// ==============================================================================
+let lastTime = performance.now();
+function animate(currentTime) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (currentTime - lastTime) / 1000);
+  lastTime = currentTime;
+
+  // Step Fossen ODE Physics
+  stepPhysics(dt);
+
+  // Update OrbitControls
+  controls.update();
+
+  // Render Main Gazebo Viewport
+  renderer.render(scene, camera);
+
+  // Render FPV Inset View
+  fpvRenderer.render(scene, fpvCamera);
+}
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>

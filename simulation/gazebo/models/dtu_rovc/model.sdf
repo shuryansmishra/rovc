@@ -1,0 +1,95 @@
+<?xml version="1.0" ?>
+<!-- ==============================================================================
+     DTU ROVC 2026 — Gazebo SDF Model with Thruster & Hydrodynamics Plugins
+     6 Thrusters (4 Horizontal @ 45 deg + 2 Vertical), Buoyancy, and Camera Sensor
+     ============================================================================== -->
+<sdf version="1.6">
+  <model name="dtu_rovc">
+    <pose>0 0 -1.2 0 0 0</pose>
+    
+    <link name="base_link">
+      <inertial>
+        <pose>0 0 -0.02 0 0 0</pose>
+        <mass>14.0</mass>
+        <inertia>
+          <ixx>0.18</ixx><ixy>0.0</ixy><ixz>0.0</ixz>
+          <iyy>0.22</iyy><iyz>0.0</iyz>
+          <izz>0.45</izz>
+        </inertia>
+      </inertial>
+
+      <!-- Pressure Hull -->
+      <visual name="hull_vis">
+        <pose>0 0 0 0 1.5708 0</pose>
+        <geometry><cylinder><radius>0.075</radius><length>0.30</length></cylinder></geometry>
+        <material><ambient>0.1 0.4 0.8 0.7</ambient><diffuse>0.1 0.5 0.9 0.7</diffuse></material>
+      </visual>
+      <collision name="hull_col">
+        <geometry><box><size>0.65 0.50 0.32</size></box></geometry>
+      </collision>
+
+      <!-- Top Syntactic Foam Buoyancy Block -->
+      <visual name="foam_vis">
+        <pose>0 0 0.13 0 0 0</pose>
+        <geometry><box><size>0.48 0.36 0.055</size></box></geometry>
+        <material><ambient>0.95 0.85 0.1 1</ambient><diffuse>0.95 0.85 0.1 1</diffuse></material>
+      </visual>
+
+      <!-- Bottom Emergency Drop Ballast (250g) -->
+      <visual name="ballast_vis">
+        <pose>0 0 -0.125 0 0 0</pose>
+        <geometry><box><size>0.12 0.04 0.025</size></box></geometry>
+        <material><ambient>0.8 0.2 0.2 1</ambient></material>
+      </visual>
+
+      <!-- Front Low-Light Sony IMX327 Camera Sensor -->
+      <sensor name="rov_camera" type="camera">
+        <pose>0.18 0 0.02 0 0 0</pose>
+        <camera>
+          <horizontal_fov>1.5708</horizontal_fov> <!-- 90 deg FOV -->
+          <image><width>1280</width><height>720</height></image>
+          <clip><near>0.1</near><far>15.0</far></clip>
+        </camera>
+        <always_on>1</always_on>
+        <update_rate>30</update_rate>
+        <plugin name="camera_controller" filename="libgazebo_ros_camera.so">
+          <ros>
+            <namespace>/dtu_rovc</namespace>
+            <remapping>image_raw:=camera/image_raw</remapping>
+          </ros>
+        </plugin>
+      </sensor>
+
+      <!-- Dual High-Lumen Cree LEDs -->
+      <light name="led_left_light" type="spot">
+        <pose>0.18 0.11 0.05 0 0 0</pose>
+        <diffuse>1 1 1 1</diffuse>
+        <specular>0.5 0.5 0.5 1</specular>
+        <direction>1 0 0</direction>
+        <attenuation><range>8.0</range><linear>0.1</linear></attenuation>
+        <spot><inner_angle>0.6</inner_angle><outer_angle>1.0</outer_angle><falloff>1.0</falloff></spot>
+      </light>
+      <light name="led_right_light" type="spot">
+        <pose>0.18 -0.11 0.05 0 0 0</pose>
+        <diffuse>1 1 1 1</diffuse>
+        <specular>0.5 0.5 0.5 1</specular>
+        <direction>1 0 0</direction>
+        <attenuation><range>8.0</range><linear>0.1</linear></attenuation>
+        <spot><inner_angle>0.6</inner_angle><outer_angle>1.0</outer_angle><falloff>1.0</falloff></spot>
+      </light>
+    </link>
+
+    <!-- Buoyancy & Hydrodynamics Plugin (Fossen Model) -->
+    <plugin name="buoyancy_plugin" filename="libgazebo_ros_buoyancy.so">
+      <fluid_density>1000.0</fluid_density>
+      <link name="base_link">
+        <!-- Neutral Buoyancy Volume: 14.0 L = 0.0140 m^3 -->
+        <volume>0.0140</volume>
+        <!-- Center of Buoyancy is 40mm above Center of Mass -->
+        <center_of_buoyancy>0 0 +0.02</center_of_buoyancy>
+      </link>
+    </plugin>
+
+  </model>
+</sdf>
+

@@ -1,0 +1,40 @@
+<mujoco model="quadrotor_simulation">
+  <compiler angle="radian" coordinate="local"/>
+  <option gravity="0 0 -9.81" timestep="0.002"/>
+
+  <asset>
+    <material name="mat_body" rgba="0.2 0.3 0.8 1"/>
+    <material name="mat_rotor" rgba="0.1 0.1 0.1 0.9"/>
+  </asset>
+
+  <worldbody>
+    <light diffuse=".8 .8 .8" pos="0 0 5" dir="0 0 -1"/>
+    <geom name="ground" type="plane" size="10 10 0.1" rgba="0.9 0.9 0.9 1"/>
+
+    <!-- 6-DoF Free Floating Quadrotor / Drone Body -->
+    <body name="drone" pos="0 0 1.0">
+      <freejoint name="root"/>
+      <geom name="fuselage" type="box" size="0.15 0.15 0.05" mass="1.2" material="mat_body"/>
+
+      <!-- Rotor Sites for Thruster Force Application -->
+      <site name="rotor_front_right" pos=" 0.15 -0.15 0.02" size="0.02" type="cylinder"/>
+      <site name="rotor_front_left"  pos=" 0.15  0.15 0.02" size="0.02" type="cylinder"/>
+      <site name="rotor_back_left"   pos="-0.15  0.15 0.02" size="0.02" type="cylinder"/>
+      <site name="rotor_back_right"  pos="-0.15 -0.15 0.02" size="0.02" type="cylinder"/>
+    </body>
+  </worldbody>
+
+  <!-- Thruster Actuators mapped to Rotor Sites -->
+  <actuator>
+    <motor name="thrust_fr" site="rotor_front_right" gear="0 0 1 0 0 -0.02" ctrlrange="0 10"/>
+    <motor name="thrust_fl" site="rotor_front_left"  gear="0 0 1 0 0  0.02" ctrlrange="0 10"/>
+    <motor name="thrust_bl" site="rotor_back_left"   gear="0 0 1 0 0 -0.02" ctrlrange="0 10"/>
+    <motor name="thrust_br" site="rotor_back_right"  gear="0 0 1 0 0  0.02" ctrlrange="0 10"/>
+  </actuator>
+
+  <sensor>
+    <accelerometer name="imu_accel" site="rotor_front_left"/>
+    <gyro name="imu_gyro" site="rotor_front_left"/>
+  </sensor>
+</mujoco>
+

@@ -1,0 +1,289 @@
+<?xml version="1.0"?>
+<!-- ==============================================================================
+     DTU ROVC 2026 — Official Competition Robot URDF Description
+     Target Mass: 14.0 kg | Envelope: 70 x 55 x 35 cm | 6-DoF Vectored Propulsion
+     Compliant with ROS 2, Gazebo Harmonic, and RViz2 Robot State Publisher
+     ============================================================================== -->
+<robot name="dtu_rovc2026">
+
+  <!-- Materials -->
+  <material name="acrylic_blue">
+    <color rgba="0.1 0.4 0.85 0.75"/>
+  </material>
+  <material name="hdpe_black">
+    <color rgba="0.15 0.15 0.15 1.0"/>
+  </material>
+  <material name="foam_yellow">
+    <color rgba="0.95 0.85 0.1 1.0"/>
+  </material>
+  <material name="anodized_aluminum">
+    <color rgba="0.6 0.65 0.7 1.0"/>
+  </material>
+  <material name="led_white">
+    <color rgba="1.0 1.0 1.0 0.9"/>
+  </material>
+  <material name="lead_gray">
+    <color rgba="0.3 0.3 0.3 1.0"/>
+  </material>
+
+  <!-- ==================== BASE FOOTPRINT & BASE LINK ==================== -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Central Base Link: Chassis & Pressure Hull -->
+  <link name="base_link">
+    <inertial>
+      <!-- Center of Mass is 40 mm below Center of Buoyancy for metacentric stability -->
+      <origin xyz="0 0 -0.020" rpy="0 0 0"/>
+      <mass value="9.50"/>
+      <inertia ixx="0.180" ixy="0.0" ixz="0.0" iyy="0.220" iyz="0.0" izz="0.450"/>
+    </inertial>
+    <!-- Visual Acrylic Tube -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 1.5708 0"/>
+      <geometry>
+        <cylinder length="0.300" radius="0.075"/>
+      </geometry>
+      <material name="acrylic_blue"/>
+    </visual>
+    <!-- Collision Envelope -->
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.650 0.500 0.320"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ==================== TOP BUOYANCY FOAM ==================== -->
+  <link name="buoyancy_foam">
+    <inertial>
+      <!-- High Center of Buoyancy -->
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="2.20"/>
+      <inertia ixx="0.03" ixy="0" ixz="0" iyy="0.04" iyz="0" izz="0.06"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.480 0.360 0.055"/>
+      </geometry>
+      <material name="foam_yellow"/>
+    </visual>
+  </link>
+
+  <joint name="joint_buoyancy_foam" type="fixed">
+    <parent link="base_link"/>
+    <child link="buoyancy_foam"/>
+    <origin xyz="0 0 +0.130" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ==================== BOTTOM DROP BALLAST (INNOVATION 3.1) ==================== -->
+  <link name="drop_ballast">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.250"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.120 0.040 0.025"/>
+      </geometry>
+      <material name="lead_gray"/>
+    </visual>
+  </link>
+
+  <joint name="joint_drop_ballast" type="fixed">
+    <parent link="base_link"/>
+    <child link="drop_ballast"/>
+    <origin xyz="0 0 -0.125" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ==================== HORIZONTAL THRUSTER 1 (FRONT-LEFT, 45 DEG) ==================== -->
+  <link name="thruster_h1">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.320"/>
+      <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0005"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder length="0.045" radius="0.031"/>
+      </geometry>
+      <material name="hdpe_black"/>
+    </visual>
+  </link>
+
+  <joint name="joint_thruster_h1" type="continuous">
+    <parent link="base_link"/>
+    <child link="thruster_h1"/>
+    <origin xyz="+0.250 +0.220 0.000" rpy="0 0 0.7854"/>
+    <axis xyz="1 0 0"/>
+  </joint>
+
+  <!-- ==================== HORIZONTAL THRUSTER 2 (FRONT-RIGHT, -45 DEG) ==================== -->
+  <link name="thruster_h2">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.320"/>
+      <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0005"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder length="0.045" radius="0.031"/>
+      </geometry>
+      <material name="hdpe_black"/>
+    </visual>
+  </link>
+
+  <joint name="joint_thruster_h2" type="continuous">
+    <parent link="base_link"/>
+    <child link="thruster_h2"/>
+    <origin xyz="+0.250 -0.220 0.000" rpy="0 0 -0.7854"/>
+    <axis xyz="1 0 0"/>
+  </joint>
+
+  <!-- ==================== HORIZONTAL THRUSTER 3 (REAR-RIGHT, -135 DEG) ==================== -->
+  <link name="thruster_h3">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.320"/>
+      <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0005"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder length="0.045" radius="0.031"/>
+      </geometry>
+      <material name="hdpe_black"/>
+    </visual>
+  </link>
+
+  <joint name="joint_thruster_h3" type="continuous">
+    <parent link="base_link"/>
+    <child link="thruster_h3"/>
+    <origin xyz="-0.250 -0.220 0.000" rpy="0 0 -2.3562"/>
+    <axis xyz="1 0 0"/>
+  </joint>
+
+  <!-- ==================== HORIZONTAL THRUSTER 4 (REAR-LEFT, 135 DEG) ==================== -->
+  <link name="thruster_h4">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.320"/>
+      <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0005"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder length="0.045" radius="0.031"/>
+      </geometry>
+      <material name="hdpe_black"/>
+    </visual>
+  </link>
+
+  <joint name="joint_thruster_h4" type="continuous">
+    <parent link="base_link"/>
+    <child link="thruster_h4"/>
+    <origin xyz="-0.250 +0.220 0.000" rpy="0 0 2.3562"/>
+    <axis xyz="1 0 0"/>
+  </joint>
+
+  <!-- ==================== VERTICAL THRUSTER 1 (MID-LEFT) ==================== -->
+  <link name="thruster_v1">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.320"/>
+      <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0005"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder length="0.045" radius="0.031"/>
+      </geometry>
+      <material name="hdpe_black"/>
+    </visual>
+  </link>
+
+  <joint name="joint_thruster_v1" type="continuous">
+    <parent link="base_link"/>
+    <child link="thruster_v1"/>
+    <origin xyz="0.000 +0.200 0.000" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- ==================== VERTICAL THRUSTER 2 (MID-RIGHT) ==================== -->
+  <link name="thruster_v2">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.320"/>
+      <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0005"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder length="0.045" radius="0.031"/>
+      </geometry>
+      <material name="hdpe_black"/>
+    </visual>
+  </link>
+
+  <joint name="joint_thruster_v2" type="continuous">
+    <parent link="base_link"/>
+    <child link="thruster_v2"/>
+    <origin xyz="0.000 -0.200 0.000" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- ==================== CAMERA DOME & OPTICAL CALIBRATION CHIP ==================== -->
+  <link name="camera_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 1.5708 0"/>
+      <geometry>
+        <sphere radius="0.040"/>
+      </geometry>
+      <material name="acrylic_blue"/>
+    </visual>
+  </link>
+
+  <joint name="joint_camera" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="+0.180 0.000 +0.020" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ==================== DUAL CREE 1200lm LED ILLUMINATORS ==================== -->
+  <link name="led_left">
+    <visual>
+      <geometry><cylinder length="0.030" radius="0.015"/></geometry>
+      <material name="led_white"/>
+    </visual>
+  </link>
+  <joint name="joint_led_left" type="fixed">
+    <parent link="base_link"/>
+    <child link="led_left"/>
+    <origin xyz="+0.170 +0.110 +0.050" rpy="0 1.5708 0"/>
+  </joint>
+
+  <link name="led_right">
+    <visual>
+      <geometry><cylinder length="0.030" radius="0.015"/></geometry>
+      <material name="led_white"/>
+    </visual>
+  </link>
+  <joint name="joint_led_right" type="fixed">
+    <parent link="base_link"/>
+    <child link="led_right"/>
+    <origin xyz="+0.170 -0.110 +0.050" rpy="0 1.5708 0"/>
+  </joint>
+
+</robot>
+

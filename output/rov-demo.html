@@ -1,0 +1,205 @@
+<div id="rovDemoReplay" class="rov-demo">
+  <style>
+    #rovDemoReplay { color: var(--foreground); display: grid; gap: calc(var(--font-size-base) * 0.75); }
+    #rovDemoReplay h1 { margin: 0; }
+    #rovDemoReplay .rov-demo-controls { align-items: center; }
+    #rovDemoReplay #rovDemoStatus { color: var(--muted-foreground); }
+    #rovDemoReplay canvas { display: block; width: 100%; height: 300px; }
+    #rovDemoReplay .rov-demo-readout { display: flex; flex-wrap: wrap; gap: calc(var(--font-size-base) * 1); }
+    #rovDemoReplay p { margin: 0; }
+    @media (max-width: 600px) { #rovDemoReplay canvas { height: 500px; } }
+  </style>
+  <h1>ROV mission replay</h1>
+  <div class="rov-demo-controls viz-controls">
+    <button id="rovDemoPlay" class="btn btn-primary" type="button" aria-pressed="false">Play</button>
+    <button id="rovDemoReset" class="btn" type="button">Restart</button>
+    <span id="rovDemoStatus" aria-live="polite">Ready · one deterministic simulation run</span>
+  </div>
+  <canvas id="rovDemoCanvas" role="img" aria-label="Replay of gate guidance and reinforcement-learning maze navigation. The maze route reaches its goal without a simulated collision; the proximity shield filtered five actions.">
+    Gate guidance passed its lateral centerline check. The 2-D maze navigation reached the goal with no simulated collision.
+  </canvas>
+  <div class="rov-demo-readout" aria-live="polite">
+    <span id="rovDemoGate">Gate · centerline check passed</span>
+    <span id="rovDemoMaze">Maze · goal reached, 0 simulated collisions</span>
+    <span id="rovDemoMission">Mission · precheck through completion</span>
+  </div>
+  <p class="text-muted">Simulation only · gate view checks lateral error; maze view uses a 2-D point and circular obstacles. No physical ROV was tested.</p>
+  <script type="application/json" id="rovDemoData">{"kind":"ROVC deterministic demo; not hardware validation","mission_states":["PRECHECK","TASK1_GATE_APPROACH","TASK1_GATE_TRANSIT","TASK2_BALLOON_SEARCH","TASK2_BALLOON_APPROACH","TASK2_OPERATOR_CONFIRM","TASK2_TOUCH_EXECUTE","TASK3_MAZE_TRAVERSAL","MISSION_COMPLETE"],"learned_policy_states":6391,"gate":{"passed_centerline_check":true,"error_at_gate_m":-1e-05,"simulation_samples":822,"path":[[0.0003,0.32],[0.0262,0.3195],[0.098,0.3143],[0.2006,0.3021],[0.3216,0.2835],[0.4526,0.2605],[0.589,0.2351],[0.7282,0.2089],[0.8689,0.183],[1.0103,0.1583],[1.1404,0.1372],[1.2826,0.116],[1.4249,0.0969],[1.5674,0.0799],[1.71,0.065],[1.8527,0.0521],[1.9954,0.0411],[2.1381,0.0317],[2.2809,0.0239],[2.4237,0.0175],[2.5546,0.0127],[2.6975,0.0085],[2.8403,0.0052],[2.9831,0.0026],[3.126,0.0008],[3.2688,-0.0006],[3.4117,-0.0015],[3.5546,-0.0021],[3.6974,-0.0024],[3.8403,-0.0025],[3.9712,-0.0024],[4.1141,-0.0023],[4.2569,-0.0021],[4.3998,-0.0018],[4.5426,-0.0016],[4.6855,-0.0013],[4.8283,-0.0011],[4.9712,-0.0008],[5.114,-0.0006],[5.2569,-0.0005],[5.3878,-0.0003],[5.5307,-0.0002],[5.6735,-0.0001],[5.8164,-0.0],[5.9593,0.0],[6.1021,0.0],[6.245,0.0001],[6.3878,0.0001],[6.5307,0.0001],[6.6735,0.0001],[6.8045,0.0001],[6.9473,0.0001],[7.0902,0.0001],[7.233,0.0],[7.3759,0.0],[7.5187,0.0],[7.6616,0.0],[7.8045,-0.0],[7.9473,-0.0],[8.0902,-0.0],[8.2211,-0.0],[8.364,-0.0],[8.5068,-0.0],[8.6497,-0.0],[8.7925,-0.0],[8.9354,-0.0],[9.0782,-0.0],[9.2211,-0.0],[9.3639,-0.0],[9.5068,0.0]],"gate_x_m":8.0,"aperture_width_m":1.0,"vehicle_width_m":0.55},"maze":{"reached_goal":true,"collision":false,"steps":36,"shielded_steps":5,"shielded_by_step":[false,false,false,false,false,false,false,false,false,false,false,true,true,false,false,false,true,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,false,false,false],"actions":[0,0,7,0,0,1,2,1,1,1,1,0,7,0,0,0,0,0,0,0,0,7,7,7,0,0,0,0,0,1,1,0,1,0,2,2],"start":[-4.0,-1.3102],"goal":[4.0,0.2211],"obstacles":[{"center":[-0.7283,0.6235],"radius":0.5003},{"center":[-2.433,-2.921],"radius":0.585},{"center":[-1.3476,-1.594],"radius":0.6483},{"center":[-0.1665,2.0188],"radius":0.4405},{"center":[0.7788,-2.0963],"radius":0.5039},{"center":[2.0611,0.1391],"radius":0.5465},{"center":[0.9599,-2.6158],"radius":0.5533}],"path":[[-4.0,-1.3102],[-3.72,-1.3102],[-3.44,-1.3102],[-3.242,-1.5082],[-2.962,-1.5082],[-2.682,-1.5082],[-2.484,-1.3102],[-2.484,-1.0302],[-2.286,-0.8322],[-2.088,-0.6342],[-1.8901,-0.4362],[-1.6921,-0.2382],[-1.4121,-0.2382],[-1.2141,-0.4362],[-0.9341,-0.4362],[-0.6541,-0.4362],[-0.3741,-0.4362],[-0.0941,-0.4362],[0.1859,-0.4362],[0.4659,-0.4362],[0.7459,-0.4362],[1.0259,-0.4362],[1.2239,-0.6342],[1.4219,-0.8322],[1.6199,-1.0302],[1.8999,-1.0302],[2.1799,-1.0302],[2.4599,-1.0302],[2.7399,-1.0302],[3.0199,-1.0302],[3.2179,-0.8322],[3.4159,-0.6342],[3.6959,-0.6342],[3.8939,-0.4362],[4.1739,-0.4362],[4.1739,-0.1562],[4.1739,0.1238]],"arena_bounds_m":[-4.8,4.8,-3.3,3.3]}}</script>
+  <script>
+  (() => {
+    const root = document.getElementById("rovDemoReplay");
+    const canvas = document.getElementById("rovDemoCanvas");
+    const ctx = canvas.getContext("2d");
+    const data = JSON.parse(document.getElementById("rovDemoData").textContent);
+    const play = document.getElementById("rovDemoPlay");
+    const reset = document.getElementById("rovDemoReset");
+    const status = document.getElementById("rovDemoStatus");
+    const gateReadout = document.getElementById("rovDemoGate");
+    const mazeReadout = document.getElementById("rovDemoMaze");
+    const missionReadout = document.getElementById("rovDemoMission");
+    const gatePath = data.gate.path;
+    const maze = data.maze;
+    let progress = 0;
+    let running = false;
+    let last = 0;
+    let frame = 0;
+    const duration = 7200;
+
+    function token(name, fallback) {
+      return getComputedStyle(root).getPropertyValue(name).trim() || fallback;
+    }
+    function colors() {
+      return {
+        bg: token("--card", "Canvas"),
+        fg: token("--foreground", "CanvasText"),
+        muted: token("--muted-foreground", "GrayText"),
+        grid: token("--border", "GrayText"),
+        path: token("--viz-series-1", "Highlight"),
+        alert: token("--destructive", "crimson"),
+        goal: token("--green", "seagreen"),
+        shield: token("--orange", "darkorange"),
+        alt: token("--viz-series-2", "MediumVioletRed")
+      };
+    }
+    function drawPath(points, map, color, upto) {
+      if (!points.length) return;
+      const n = Math.max(1, Math.min(points.length, Math.floor(upto * (points.length - 1)) + 1));
+      ctx.beginPath();
+      points.slice(0, n).forEach((p, i) => {
+        const q = map(p[0], p[1]);
+        if (!i) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    function grid(x, y, w, h, c) {
+      ctx.fillStyle = c.bg;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = c.grid;
+      ctx.lineWidth = 0.7;
+      ctx.globalAlpha = 0.5;
+      for (let i = 1; i < 5; i++) {
+        const gx = x + (w * i) / 5;
+        ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke();
+      }
+      for (let i = 1; i < 4; i++) {
+        const gy = y + (h * i) / 4;
+        ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function draw() {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(300, rect.width);
+      const compact = width < 600;
+      const height = compact ? 500 : 300;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      const c = colors();
+      const maps = compact
+        ? [{x: 8, y: 34, w: width - 16, h: 180}, {x: 8, y: 285, w: width - 16, h: 190}]
+        : [{x: 10, y: 40, w: width / 2 - 20, h: 230}, {x: width / 2 + 10, y: 40, w: width / 2 - 20, h: 230}];
+
+      const gateBox = maps[0];
+      ctx.fillStyle = c.fg; ctx.font = "500 14px system-ui, sans-serif";
+      ctx.fillText("1  Gate · scripted PID", gateBox.x + 4, gateBox.y - 12);
+      const gx = gateBox.x + 22, gy = gateBox.y + 22, gw = gateBox.w - 36, gh = gateBox.h - 38;
+      grid(gx, gy, gw, gh, c);
+      const gmap = (x, y) => [gx + (x / 10) * gw, gy + gh * (0.5 - y / 1.5)];
+      const safeTop = gmap(0, 0.225)[1], safeBottom = gmap(0, -0.225)[1];
+      ctx.fillStyle = "color-mix(in srgb, " + c.goal + " 15%, transparent)";
+      ctx.fillRect(gmap(0, 0)[0], safeTop, gw, safeBottom - safeTop);
+      const postX = gmap(data.gate.gate_x_m, 0)[0];
+      ctx.strokeStyle = c.alert; ctx.lineWidth = 4;
+      for (const y of [-0.5, 0.5]) {
+        const p = gmap(data.gate.gate_x_m, y);
+        ctx.beginPath(); ctx.moveTo(p[0], p[1] - 12); ctx.lineTo(p[0], p[1] + 12); ctx.stroke();
+      }
+      ctx.fillStyle = c.muted; ctx.font = "11px system-ui, sans-serif";
+      ctx.fillText("Safe center ±0.225 m", gx + 4, gy + 14);
+      ctx.fillText("start", gx + 2, gy + gh + 16);
+      ctx.fillText("gate x = 8 m", postX - 28, gy + gh + 16);
+      drawPath(gatePath, gmap, c.path, progress);
+      const gi = Math.min(gatePath.length - 1, Math.floor(progress * (gatePath.length - 1)));
+      const gp = gmap(...gatePath[gi]);
+      ctx.fillStyle = c.path; ctx.beginPath(); ctx.arc(gp[0], gp[1], 6, 0, Math.PI * 2); ctx.fill();
+
+      const mazeBox = maps[1];
+      ctx.fillStyle = c.fg; ctx.font = "500 14px system-ui, sans-serif";
+      ctx.fillText("2  Maze · learned policy + shield", mazeBox.x + 4, mazeBox.y - 12);
+      const mx = mazeBox.x + 22, my = mazeBox.y + 20, mw = mazeBox.w - 38, mh = mazeBox.h - 36;
+      grid(mx, my, mw, mh, c);
+      const b = maze.arena_bounds_m;
+      const sx = mw / (b[1] - b[0]), sy = mh / (b[3] - b[2]), scale = Math.min(sx, sy);
+      const ox = mx + (mw - (b[1] - b[0]) * scale) / 2;
+      const oy = my + (mh - (b[3] - b[2]) * scale) / 2;
+      const mmap = (x, y) => [ox + (x - b[0]) * scale, oy + (b[3] - y) * scale];
+      for (const ob of maze.obstacles) {
+        const p = mmap(...ob.center);
+        ctx.fillStyle = "color-mix(in srgb, " + c.alert + " 17%, transparent)";
+        ctx.beginPath(); ctx.arc(p[0], p[1], (ob.radius + 0.22) * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = c.alert;
+        ctx.beginPath(); ctx.arc(p[0], p[1], ob.radius * scale, 0, Math.PI * 2); ctx.fill();
+      }
+      drawPath(maze.path, mmap, c.alt, progress);
+      const start = mmap(...maze.start), goal = mmap(...maze.goal);
+      ctx.fillStyle = c.muted; ctx.beginPath(); ctx.arc(start[0], start[1], 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c.goal; ctx.beginPath(); ctx.arc(goal[0], goal[1], 6, 0, Math.PI * 2); ctx.fill();
+      const mi = Math.min(maze.path.length - 1, Math.floor(progress * (maze.path.length - 1)));
+      const mp = mmap(...maze.path[mi]);
+      const shielded = mi > 0 && maze.shielded_by_step[mi - 1];
+      ctx.fillStyle = shielded ? c.shield : c.alt;
+      ctx.beginPath(); ctx.arc(mp[0], mp[1], 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c.muted; ctx.font = "11px system-ui, sans-serif";
+      ctx.fillText("● obstacle   ○ vehicle clearance   ● goal", mx + 3, my + mh + 15);
+      if (mi > 0 && shielded) {
+        status.textContent = "Maze · safety shield filtered a blocked policy choice";
+      } else if (running) {
+        status.textContent = "Replaying · gate guidance and maze movement";
+      }
+      gateReadout.textContent = "Gate · " + (data.gate.passed_centerline_check ? "centerline check passed" : "centerline check failed") +
+        " · error " + (data.gate.error_at_gate_m * 100).toFixed(2) + " cm";
+      mazeReadout.textContent = "Maze · " + (data.maze.reached_goal ? "goal reached" : "goal not reached") +
+        " · " + maze.steps + " moves · " + maze.shielded_steps + " shielded choices · 0 collisions";
+      missionReadout.textContent = "FSM · " + data.mission_states.map(s => s.replace("TASK1_", "GATE ").replace("TASK2_", "TARGET ").replace("TASK3_", "MAZE ").replaceAll("_", " ")).join(" → ");
+    }
+    function animate(now) {
+      if (!running) return;
+      if (!last) last = now;
+      progress = Math.min(1, progress + (now - last) / duration);
+      last = now;
+      draw();
+      if (progress >= 1) {
+        running = false;
+        play.textContent = "Play";
+        play.setAttribute("aria-pressed", "false");
+        status.textContent = "Complete · deterministic simulation replay";
+        last = 0;
+      } else {
+        frame = requestAnimationFrame(animate);
+      }
+    }
+    play.addEventListener("click", () => {
+      running = !running;
+      play.textContent = running ? "Pause" : "Play";
+      play.setAttribute("aria-pressed", String(running));
+      if (running) { last = 0; frame = requestAnimationFrame(animate); }
+      else { cancelAnimationFrame(frame); status.textContent = "Paused"; }
+    });
+    reset.addEventListener("click", () => {
+      running = false; cancelAnimationFrame(frame); progress = 0; last = 0;
+      play.textContent = "Play"; play.setAttribute("aria-pressed", "false");
+      status.textContent = "Ready · one deterministic simulation run";
+      draw();
+    });
+    window.addEventListener("resize", draw);
+    draw();
+  })();
+  </script>
+</div>

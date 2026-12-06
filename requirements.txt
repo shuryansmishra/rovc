@@ -1,0 +1,23 @@
+# ==============================================================================
+# Open-Source Underwater Robotics (AUV / ROV) & Autonomy Stack
+# Native macOS Apple Silicon (M1/M2/M3/M4) Compatible Packages
+# ==============================================================================
+
+# Core Math & Kinematics
+numpy>=1.22.0
+scipy>=1.8.0
+matplotlib>=3.5.0
+
+# Autopilot & Underwater Vehicle Telemetry (ArduSub / PX4)
+pymavlink>=2.4.30
+pyserial>=3.5
+
+# Computer Vision & Underwater Image Enhancement
+opencv-python-headless>=4.6.0
+
+# 3D Geometry & Mesh Processing (Buoyancy / Center of Mass calculations)
+trimesh>=3.15.0
+
+# State Estimation, Sensor Fusion & Autonomous Control
+filterpy>=1.4.5
+simple-pid>=0.2.4

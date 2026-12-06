@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  ros2_rov:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rovc1_ros2_humble
+    restart: unless-stopped
+    ports:
+      # noVNC Web Interface for GUI (RViz2, Gazebo) in macOS Browser
+      - "6080:6080"
+      # MAVLink SITL ports for ArduSub / QGroundControl telemetry
+      - "14550:14550/udp"
+      - "14551:14551/udp"
+    volumes:
+      # Mount workspace code into the ROS 2 container
+      - ../:/root/ros2_ws/src/rovc1
+    environment:
+      - DISPLAY=:1
+    stdin_open: true
+    tty: true
+
