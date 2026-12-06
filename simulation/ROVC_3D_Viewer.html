@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DTU ROVC 2026 — 3D Robot Skeleton &amp; URDF Kinematics Viewer</title>
+  <style>
+    :root {
+      --background: #090d16;
+      --card: #131c2e;
+      --border: #22314e;
+      --foreground: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      user-select: none;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 700;
+      background: #082f49; color: #38bdf8; border: 1px solid #075985;
+    }
+    .grid { display: grid; grid-template-columns: 3fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .canvas-box {
+      position: relative; background: #020617; border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center;
+    }
+    canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    .hud-tl { position: absolute; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.9); color: #cbd5e1; border: 1px solid #334155; cursor: pointer;
+    }
+    .btn:hover { background: #1e293b; }
+    .hud-bl {
+      position: absolute; bottom: 12px; left: 12px; padding: 10px 12px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid #1e293b; font-size: 11px;
+      font-family: ui-monospace, Menlo, monospace; line-height: 1.5;
+    }
+    .hud-tr {
+      position: absolute; top: 12px; right: 12px; padding: 10px 12px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid #1e293b; font-size: 11px;
+      font-family: ui-monospace, Menlo, monospace; text-align: right; line-height: 1.45;
+    }
+    .side {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    select {
+      width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      padding: 8px; font-size: 12px; font-family: ui-monospace, Menlo, monospace; color: #e2e8f0; margin-bottom: 10px;
+    }
+    .prop-box {
+      background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 12px;
+      font-size: 12px; font-family: ui-monospace, Menlo, monospace; display: flex; flex-direction: column; gap: 8px;
+    }
+    .rule-box {
+      padding: 12px; border-radius: 8px; background: rgba(8, 47, 73, 0.45); border: 1px solid #075985;
+      font-size: 11.5px; color: #7dd3fc; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="badge">URDF 3D VIEWER</span>
+          <h1 style="font-size:19px; font-weight:700;">DTU ROVC 2026 — 3D Robot Skeleton &amp; Kinematic Hierarchy</h1>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-top:4px;">Interactive 3D representation of <code>urdf/dtu_rovc2026.urdf</code> with metacentric stability vectors &amp; 6 thrusters</p>
+      </div>
+      <span style="font-size:12px; color:var(--muted);">Drag to Orbit &bull; Scroll to Zoom</span>
+    </div>
+
+    <div class="grid">
+      <div class="canvas-box">
+        <canvas id="glCanvas" width="900" height="560"></canvas>
+        <div class="hud-tl">
+          <button id="btn-wireframe" class="btn">Wireframe: OFF</button>
+          <button id="btn-spin" class="btn">Auto-Spin: ON</button>
+          <button id="btn-reset" class="btn">Reset Camera</button>
+        </div>
+        <div class="hud-bl">
+          <div><span style="color:#ef4444;">&#9679;</span> +X: Surge (Forward)</div>
+          <div><span style="color:#34d399;">&#9679;</span> +Y: Sway (Port/Left)</div>
+          <div><span style="color:#38bdf8;">&#9679;</span> +Z: Heave (Upward)</div>
+        </div>
+        <div class="hud-tr">
+          <div style="color:#fbbf24; font-weight:700;">METACENTRIC RESTORING LEVER</div>
+          <div>Center of Buoyancy (B): <span style="color:#fde047;">+20 mm</span></div>
+          <div>Center of Gravity (G): <span style="color:#f87171;">-20 mm</span></div>
+          <div style="color:#34d399; font-weight:700;">&Delta;BG = +40 mm (Self-Righting)</div>
+        </div>
+      </div>
+
+      <div class="side">
+        <div>
+          <div style="font-size:11px; font-weight:700; color:#38bdf8; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px;">URDF Link Inspector</div>
+          <select id="link-selector">
+            <option value="base_link">base_link (Chassis &amp; Hull)</option>
+            <option value="buoyancy_foam">buoyancy_foam (Syntactic Float)</option>
+            <option value="thruster_h1">thruster_h1 (Front-Left 45°)</option>
+            <option value="thruster_h2">thruster_h2 (Front-Right -45°)</option>
+            <option value="thruster_h3">thruster_h3 (Rear-Right -135°)</option>
+            <option value="thruster_h4">thruster_h4 (Rear-Left 135°)</option>
+            <option value="thruster_v1">thruster_v1 (Vertical Mid-L)</option>
+            <option value="thruster_v2">thruster_v2 (Vertical Mid-R)</option>
+            <option value="camera_link">camera_link (IMX327 Dome)</option>
+            <option value="drop_ballast">drop_ballast (250g Lead Latch)</option>
+          </select>
+          <div id="prop-box" class="prop-box"></div>
+        </div>
+
+        <div class="rule-box">
+          <strong>Design Rule Check:</strong><br>
+          &bull; Envelope: <span style="color:#34d399;">70 &times; 55 &times; 35 cm</span><br>
+          &bull; Target Dry Mass: <span style="color:#34d399;">14.0 kg &lt; 20 kg</span><br>
+          &bull; Stability: <span style="color:#34d399;">BG = 40 mm</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('glCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let rotX = 0.45, rotY = -0.65, zoom = 1.35, autoSpin = true, wireframe = false, selectedLink = "base_link";
+    let isDragging = false, prevMouseX = 0, prevMouseY = 0;
+
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true; prevMouseX = e.clientX; prevMouseY = e.clientY;
+      autoSpin = false; document.getElementById('btn-spin').textContent = "Auto-Spin: OFF";
+    });
+    window.addEventListener('mouseup', () => isDragging = false);
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      rotY += (e.clientX - prevMouseX) * 0.008;
+      rotX = Math.max(-1.4, Math.min(1.4, rotX + (e.clientY - prevMouseY) * 0.008));
+      prevMouseX = e.clientX; prevMouseY = e.clientY;
+    });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoom = Math.max(0.6, Math.min(3.0, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    });
+
+    function project(p) {
+      let x1 = p[0] * Math.cos(rotY) + p[1] * Math.sin(rotY);
+      let y1 = -p[0] * Math.sin(rotY) + p[1] * Math.cos(rotY);
+      let z1 = p[2];
+      let x2 = x1;
+      let y2 = y1 * Math.cos(rotX) - z1 * Math.sin(rotX);
+      let z2 = y1 * Math.sin(rotX) + z1 * Math.cos(rotX);
+      let camZ = Math.max(0.1, z2 + 3.2 / zoom);
+      let scale = 600 / camZ;
+      return { x: W / 2 + x2 * scale, y: H / 2 - y2 * scale, depth: camZ };
+    }
+
+    function drawBox(cx, cy, cz, sx, sy, sz, color, strokeColor) {
+      const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+      const p = [
+        [cx - hx, cy - hy, cz - hz], [cx + hx, cy - hy, cz - hz],
+        [cx + hx, cy + hy, cz - hz], [cx - hx, cy + hy, cz - hz],
+        [cx - hx, cy - hy, cz + hz], [cx + hx, cy - hy, cz + hz],
+        [cx + hx, cy + hy, cz + hz], [cx - hx, cy + hy, cz + hz],
+      ].map(project);
+      const faces = [
+        { idx: [0, 1, 2, 3], z: (p[0].depth + p[1].depth + p[2].depth + p[3].depth) / 4 },
+        { idx: [4, 5, 6, 7], z: (p[4].depth + p[5].depth + p[6].depth + p[7].depth) / 4 },
+        { idx: [0, 1, 5, 4], z: (p[0].depth + p[1].depth + p[5].depth + p[4].depth) / 4 },
+        { idx: [2, 3, 7, 6], z: (p[2].depth + p[3].depth + p[7].depth + p[6].depth) / 4 },
+        { idx: [0, 3, 7, 4], z: (p[0].depth + p[3].depth + p[7].depth + p[4].depth) / 4 },
+        { idx: [1, 2, 6, 5], z: (p[1].depth + p[2].depth + p[6].depth + p[5].depth) / 4 },
+      ];
+      return faces.map(f => ({
+        depth: f.z,
+        render: () => {
+          ctx.beginPath();
+          ctx.moveTo(p[f.idx[0]].x, p[f.idx[0]].y);
+          for (let i = 1; i < 4; i++) ctx.lineTo(p[f.idx[i]].x, p[f.idx[i]].y);
+          ctx.closePath();
+          if (!wireframe) { ctx.fillStyle = color; ctx.fill(); }
+          ctx.strokeStyle = strokeColor || '#0284c7'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+      }));
+    }
+
+    function drawCylinder(cx, cy, cz, radius, length, axis, color, strokeColor) {
+      const steps = 18, items = [], pts1 = [], pts2 = [];
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        let p1, p2;
+        if (axis === 'x') {
+          p1 = [cx - length / 2, cy + Math.sin(a) * radius, cz + Math.cos(a) * radius];
+          p2 = [cx + length / 2, cy + Math.sin(a) * radius, cz + Math.cos(a) * radius];
+        } else if (axis === 'y') {
+          p1 = [cx + Math.cos(a) * radius, cy - length / 2, cz + Math.sin(a) * radius];
+          p2 = [cx + Math.cos(a) * radius, cy + length / 2, cz + Math.sin(a) * radius];
+        } else {
+          p1 = [cx + Math.cos(a) * radius, cy + Math.sin(a) * radius, cz - length / 2];
+          p2 = [cx + Math.cos(a) * radius, cy + Math.sin(a) * radius, cz + length / 2];
+        }
+        pts1.push(project(p1)); pts2.push(project(p2));
+      }
+      for (let i = 0; i < steps; i++) {
+        const next = (i + 1) % steps;
+        items.push({
+          depth: (pts1[i].depth + pts1[next].depth + pts2[i].depth + pts2[next].depth) / 4,
+          render: () => {
+            ctx.beginPath();
+            ctx.moveTo(pts1[i].x, pts1[i].y); ctx.lineTo(pts1[next].x, pts1[next].y);
+            ctx.lineTo(pts2[next].x, pts2[next].y); ctx.lineTo(pts2[i].x, pts2[i].y);
+            ctx.closePath();
+            if (!wireframe) { ctx.fillStyle = color; ctx.fill(); }
+            ctx.strokeStyle = strokeColor || '#38bdf8'; ctx.lineWidth = 0.8; ctx.stroke();
+          }
+        });
+      }
+      return items;
+    }
+
+    function renderScene() {
+      ctx.clearRect(0, 0, W, H);
+      if (autoSpin) rotY += 0.007;
+      let renderQueue = [];
+      const gridZ = -0.35;
+      for (let x = -0.8; x <= 0.8; x += 0.2) {
+        const p1 = project([x, -0.8, gridZ]), p2 = project([x, 0.8, gridZ]);
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+      for (let y = -0.8; y <= 0.8; y += 0.2) {
+        const p1 = project([-0.8, y, gridZ]), p2 = project([0.8, y, gridZ]);
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+
+      renderQueue.push(...drawCylinder(0, 0, 0, 0.075, 0.30, 'x', 'rgba(14, 116, 144, 0.5)', '#06b6d4'));
+      renderQueue.push(...drawBox(0, 0, 0.12, 0.48, 0.36, 0.05, 'rgba(234, 179, 8, 0.8)', '#eab308'));
+      renderQueue.push(...drawBox(0, 0.24, 0, 0.50, 0.008, 0.24, 'rgba(30, 41, 59, 0.9)', '#64748b'));
+      renderQueue.push(...drawBox(0, -0.24, 0, 0.50, 0.008, 0.24, 'rgba(30, 41, 59, 0.9)', '#64748b'));
+
+      [[0.25, 0.22, 0], [0.25, -0.22, 0], [-0.25, -0.22, 0], [-0.25, 0.22, 0]].forEach((coord, idx) => {
+        const isSel = selectedLink === `thruster_h${idx + 1}`;
+        renderQueue.push(...drawCylinder(coord[0], coord[1], coord[2], 0.031, 0.045, 'x',
+          isSel ? 'rgba(56, 189, 248, 0.9)' : 'rgba(15, 23, 42, 0.9)', isSel ? '#38bdf8' : '#0284c7'));
+      });
+      renderQueue.push(...drawCylinder(0, 0.19, 0, 0.031, 0.045, 'z', 'rgba(15, 23, 42, 0.9)', '#0284c7'));
+      renderQueue.push(...drawCylinder(0, -0.19, 0, 0.031, 0.045, 'z', 'rgba(15, 23, 42, 0.9)', '#0284c7'));
+      renderQueue.push(...drawBox(0, 0, -0.125, 0.12, 0.04, 0.025, 'rgba(100, 116, 139, 0.95)', '#ef4444'));
+
+      const camP = project([0.18, 0, 0.02]);
+      renderQueue.push({
+        depth: camP.depth,
+        render: () => {
+          ctx.beginPath(); ctx.arc(camP.x, camP.y, 16 * zoom, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(6, 182, 212, 0.6)'; ctx.fill();
+          ctx.strokeStyle = '#06b6d4'; ctx.stroke();
+        }
+      });
+
+      renderQueue.sort((a, b) => b.depth - a.depth);
+      renderQueue.forEach(item => item.render());
+
+      const pB = project([0, 0, 0.020]), pG = project([0, 0, -0.020]);
+      ctx.beginPath(); ctx.moveTo(pB.x, pB.y); ctx.lineTo(pG.x, pG.y);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(pB.x, pB.y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 10px monospace'; ctx.fillText('B (+20mm)', pB.x + 8, pB.y - 4);
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(pG.x, pG.y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText('G (-20mm)', pG.x + 8, pG.y + 12);
+
+      requestAnimationFrame(renderScene);
+    }
+
+    const linkData = {
+      base_link: { type: "Rigid Body Chassis", mass: "9.50 kg", inertia: "Ixx=0.18, Iyy=0.22, Izz=0.45", material: "Cast Acrylic Tube 150mm OD x 300mm", role: "Houses Pixhawk, RPi 5, ESCs and DC-DC power skid" },
+      buoyancy_foam: { type: "Syntactic Foam Block", mass: "2.20 kg (6.85 L displaced)", inertia: "Ixx=0.03, Iyy=0.04, Izz=0.06", material: "High-Density PVC Foam (Yellow)", role: "Maintains Center of Buoyancy above Center of Gravity" },
+      thruster_h1: { type: "Continuous Revolute Joint", mass: "0.320 kg (20 N max thrust)", position: "[+0.250, +0.220, 0.000] m", angle: "+45.0 degrees", role: "Surge (+), Sway (+), Yaw (-)" },
+      thruster_h2: { type: "Continuous Revolute Joint", mass: "0.320 kg (20 N max thrust)", position: "[+0.250, -0.220, 0.000] m", angle: "-45.0 degrees", role: "Surge (+), Sway (-), Yaw (+)" },
+      thruster_h3: { type: "Continuous Revolute Joint", mass: "0.320 kg (20 N max thrust)", position: "[-0.250, -0.220, 0.000] m", angle: "-135.0 degrees", role: "Surge (-), Sway (-), Yaw (-)" },
+      thruster_h4: { type: "Continuous Revolute Joint", mass: "0.320 kg (20 N max thrust)", position: "[-0.250, +0.220, 0.000] m", angle: "+135.0 degrees", role: "Surge (-), Sway (+), Yaw (+)" },
+      thruster_v1: { type: "Continuous Revolute Joint", mass: "0.320 kg (20 N max thrust)", position: "[0.000, +0.200, 0.000] m", angle: "Vertical (+Z Up)", role: "Heave (+), Roll (-)" },
+      thruster_v2: { type: "Continuous Revolute Joint", mass: "0.320 kg (20 N max thrust)", position: "[0.000, -0.200, 0.000] m", angle: "Vertical (+Z Up)", role: "Heave (+), Roll (+)" },
+      camera_link: { type: "Sensor Link", sensor: "Sony IMX327 Ultra-Low Light", position: "[+0.180, 0.000, +0.020] m", feature: "In-Frame Color Chip + Dual LEDs", role: "Target balloon detection & visual servoing" },
+      drop_ballast: { type: "Failsafe Actuator", mass: "0.250 kg Lead Ballast", mechanism: "12V Electromagnet Latch", role: "Drops on power loss for +2.45 N buoyant ascent" }
+    };
+
+    function updateInspector(linkId) {
+      selectedLink = linkId;
+      const d = linkData[linkId];
+      const box = document.getElementById('prop-box');
+      box.innerHTML = Object.entries(d).map(([k, v]) =>
+        `<div><span style="color:#94a3b8;text-transform:capitalize;">${k}:</span><div style="color:#7dd3fc;font-weight:600;">${v}</div></div>`
+      ).join('');
+    }
+
+    document.getElementById('link-selector').onchange = (e) => updateInspector(e.target.value);
+    document.getElementById('btn-wireframe').onclick = () => {
+      wireframe = !wireframe;
+      document.getElementById('btn-wireframe').textContent = `Wireframe: ${wireframe ? 'ON' : 'OFF'}`;
+    };
+    document.getElementById('btn-spin').onclick = () => {
+      autoSpin = !autoSpin;
+      document.getElementById('btn-spin').textContent = `Auto-Spin: ${autoSpin ? 'ON' : 'OFF'}`;
+    };
+    document.getElementById('btn-reset').onclick = () => {
+      rotX = 0.45; rotY = -0.65; zoom = 1.35; autoSpin = false;
+      document.getElementById('btn-spin').textContent = "Auto-Spin: OFF";
+    };
+
+    updateInspector("base_link");
+    renderScene();
+  </script>
+</body>
+</html>

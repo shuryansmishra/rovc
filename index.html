@@ -292,7 +292,9 @@
       <nav class="tabs" aria-label="Workspace Sections">
         <button class="tab-btn active" data-tab="overview">Overview</button>
         <button class="tab-btn" data-tab="gazebo">3D Gazebo Pool</button>
+        <button class="tab-btn" data-tab="gatesim">2D Live Gate + MC</button>
         <button class="tab-btn" data-tab="cad">3D CAD &amp; STLs</button>
+        <button class="tab-btn" data-tab="urdf3d">URDF Skeleton 3D</button>
         <button class="tab-btn" data-tab="sims">Python Simulations</button>
         <button class="tab-btn" data-tab="docs">Diagrams &amp; Files</button>
       </nav>
@@ -336,14 +338,17 @@
           <button class="btn btn-primary jump-tab" data-target="gazebo">Launch 3D Gazebo Sim &rarr;</button>
         </div>
         <div class="card">
-          <h3>2. Live 3D CAD &amp; STL Inspector</h3>
-          <p class="muted" style="margin-bottom:12px;">Orbit the real OpenSCAD/FreeCAD STL meshes (<code>chassis_sideplate.stl</code>, <code>endcap_flange.stl</code>, <code>kort_nozzle_thruster.stl</code>), scrub the Exploded View slider, and download STEP/FCStd/URDF files.</p>
-          <button class="btn btn-primary jump-tab" data-target="cad">Open 3D CAD Viewer &rarr;</button>
+          <h3>2. Live 2D Gate &amp; Browser MC Runner</h3>
+          <p class="muted" style="margin-bottom:12px;">Real-time 50 Hz top-down gate guidance simulation with fault injection (Lose H1, Lose V1, +0.2 m/s Current) and instant 2,000-trial browser Monte Carlo sweeps.</p>
+          <button class="btn btn-primary jump-tab" data-target="gatesim">Open 2D Gate Sim &rarr;</button>
         </div>
         <div class="card">
-          <h3>3. Python Simulations &amp; Interactive Mixer</h3>
-          <p class="muted" style="margin-bottom:12px;">Explore freshly executed telemetry from <code>thruster_allocation.py</code>, <code>rov_6dof_sim.py</code>, <code>pid_depth_control.py</code>, <code>run_rovc_demo.py</code>, <code>gate_mission_sim.py</code>, and OpenCV vision pipelines.</p>
-          <button class="btn btn-primary jump-tab" data-target="sims">Explore Simulation Data &rarr;</button>
+          <h3>3. Live 3D CAD STLs &amp; URDF Skeleton</h3>
+          <p class="muted" style="margin-bottom:12px;">Orbit real OpenSCAD/FreeCAD STL meshes with Exploded View slider, inspect URDF links, and download STEP/FCStd/URDF/SDF files.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary jump-tab" data-target="cad">3D CAD STLs &rarr;</button>
+            <button class="btn jump-tab" data-target="urdf3d">URDF Skeleton &rarr;</button>
+          </div>
         </div>
       </div>
 
@@ -368,6 +373,15 @@
       <iframe class="sim-iframe" id="gazeboFrame" data-src="simulation/gazebo/Gazebo_Web_Simulator.html" title="Gazebo 3D ROV Simulator"></iframe>
     </section>
 
+    <!-- 2D GATE SIM -->
+    <section id="tab-gatesim" class="panel">
+      <div class="embed-bar">
+        <div class="muted">Real-time 50 Hz top-down gate guidance simulation with fault injection and 2,000-trial browser Monte Carlo runner (<code>ROVC_Simulation_Dashboard.html</code>).</div>
+        <a class="btn btn-primary" href="simulation/ROVC_Simulation_Dashboard.html" target="_blank" rel="noopener">Open Fullscreen Tab &#8599;</a>
+      </div>
+      <iframe class="sim-iframe" id="gatesimFrame" data-src="simulation/ROVC_Simulation_Dashboard.html" title="2D Gate Mission & Monte Carlo Dashboard"></iframe>
+    </section>
+
     <!-- CAD -->
     <section id="tab-cad" class="panel">
       <div class="embed-bar">
@@ -375,6 +389,15 @@
         <a class="btn btn-primary" href="cad_viewer.html" target="_blank" rel="noopener">Open Fullscreen CAD Viewer &#8599;</a>
       </div>
       <iframe class="sim-iframe" id="cadFrame" data-src="cad_viewer.html" title="3D CAD STL Explorer"></iframe>
+    </section>
+
+    <!-- URDF 3D SKELETON -->
+    <section id="tab-urdf3d" class="panel">
+      <div class="embed-bar">
+        <div class="muted">Interactive 3D URDF skeleton &amp; link inspector for <code>urdf/dtu_rovc2026.urdf</code> (<code>ROVC_3D_Viewer.html</code>).</div>
+        <a class="btn btn-primary" href="simulation/ROVC_3D_Viewer.html" target="_blank" rel="noopener">Open Fullscreen Tab &#8599;</a>
+      </div>
+      <iframe class="sim-iframe" id="urdf3dFrame" data-src="simulation/ROVC_3D_Viewer.html" title="3D URDF Robot Skeleton Viewer"></iframe>
     </section>
 
     <!-- SIMULATIONS -->
@@ -537,7 +560,9 @@
     const panels = {
       overview: document.getElementById("tab-overview"),
       gazebo: document.getElementById("tab-gazebo"),
+      gatesim: document.getElementById("tab-gatesim"),
       cad: document.getElementById("tab-cad"),
+      urdf3d: document.getElementById("tab-urdf3d"),
       sims: document.getElementById("tab-sims"),
       docs: document.getElementById("tab-docs"),
     };
@@ -548,8 +573,14 @@
       if (name === "gazebo") {
         const f = document.getElementById("gazeboFrame");
         if (!f.src) f.src = f.dataset.src;
+      } else if (name === "gatesim") {
+        const f = document.getElementById("gatesimFrame");
+        if (!f.src) f.src = f.dataset.src;
       } else if (name === "cad") {
         const f = document.getElementById("cadFrame");
+        if (!f.src) f.src = f.dataset.src;
+      } else if (name === "urdf3d") {
+        const f = document.getElementById("urdf3dFrame");
         if (!f.src) f.src = f.dataset.src;
       } else if (name === "sims" && window.__simSuite) {
         drawAllPlots(window.__simSuite);

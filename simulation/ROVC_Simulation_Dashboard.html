@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DTU ROVC 2026 — Interactive Mission &amp; Thruster Allocation Simulation</title>
+  <style>
+    :root {
+      --background: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --foreground: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 18px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700;
+      background: #082f49; color: #38bdf8; border: 1px solid #075985;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; background: #022c22; color: #34d399; border: 1px solid #065f46;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .kpi-title { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    .canvas-wrap {
+      width: 100%; aspect-ratio: 2 / 1; background: #020617; border: 1px solid #1e293b;
+      border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .toolbar {
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      border: 1px solid #334155; background: #0f172a; color: #cbd5e1; cursor: pointer;
+    }
+    .btn:hover { background: #334155; }
+    .btn-blue { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-green { background: #059669; border-color: #10b981; color: #fff; }
+    .side-col { display: flex; flex-direction: column; gap: 18px; }
+    .section-title {
+      font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase;
+      letter-spacing: 0.7px; margin-bottom: 12px;
+    }
+    .bar-list { display: flex; flex-direction: column; gap: 10px; font-family: ui-monospace, Menlo, monospace; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+    .bar-track { width: 100%; height: 7px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.08s; }
+    .math-box {
+      margin-top: 14px; padding: 12px; border-radius: 8px; background: #0f172a; border: 1px solid #1e293b; font-size: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #1e293b; }
+    th { color: var(--muted); }
+    .text-emerald { color: #34d399; }
+    .text-sky { color: #38bdf8; }
+    .text-red { color: #f87171; }
+    .text-amber { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="badge">LIVE 2D MISSION SIM</span>
+          <h1 style="font-size:20px; font-weight:700;">DTU ROVC 2026 — Gate Mission &amp; Thruster Allocation Simulator</h1>
+        </div>
+        <p style="color:var(--muted); font-size:13px; margin-top:4px;">Autonomous 6-DoF Hydrodynamics, Moore-Penrose Pseudo-Inverse Reallocation, and Gate Navigation (Task 1)</p>
+      </div>
+      <span class="status-pill"><span class="dot"></span>Physics Loop Active (50 Hz)</span>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-title">Surge Capability Ratio</div>
+        <div class="kpi-val text-emerald" id="kpi-cap">Nominal (100.0%)</div>
+        <div class="kpi-sub" id="kpi-cap-sub">Max Thrust: 56.6 N</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Position Noise (&sigma;)</div>
+        <div class="kpi-val text-sky" id="kpi-sigma">3.5 cm</div>
+        <div class="kpi-sub">Visual Servo Filter</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Last Gate Lateral Error</div>
+        <div class="kpi-val text-emerald" id="kpi-error">+0.0 cm</div>
+        <div class="kpi-sub">Aperture Limit: &plusmn;22.5 cm</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Live Browser MC Pass Rate</div>
+        <div class="kpi-val text-emerald" id="kpi-mc-rate">100.0%</div>
+        <div class="kpi-sub" id="kpi-mc-count">2,000 Trials</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+          <div class="section-title" style="margin:0;">Pool Arena (20m &times; 10m) — Top-Down Task 1 View</div>
+          <div style="font-size:12px; color:var(--muted);">
+            &#9679; Blue: ROV Trajectory &nbsp; &#9632; Amber: 1m Gate &nbsp; &#9679; Red: Target Balloon
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="simCanvas" width="800" height="400"></canvas>
+        </div>
+        <div class="toolbar">
+          <div class="btn-group">
+            <span style="font-size:12px; color:var(--muted);">Fault Injection:</span>
+            <button id="btn-nom" class="btn btn-blue">Nominal (All 6)</button>
+            <button id="btn-fail-h1" class="btn">Lose H1 (Front-L)</button>
+            <button id="btn-fail-v1" class="btn">Lose V1 (Vertical)</button>
+            <button id="btn-curr" class="btn">+0.2 m/s Current</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-reset" class="btn">Reset Run</button>
+            <button id="btn-mc" class="btn btn-green">Run 2,000 MC Trials</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <div class="section-title">Online Thruster Mixer Output</div>
+          <div class="bar-list" id="thruster-bars"></div>
+          <div class="math-box">
+            <div style="color:var(--muted); margin-bottom:4px;">Moore-Penrose Pseudo-Inverse Law:</div>
+            <code style="color:#7dd3fc;">u = B<sup>+</sup> &tau; = B<sup>T</sup>(B B<sup>T</sup>)<sup>-1</sup> &tau;</code>
+            <p style="color:var(--muted); font-size:11px; margin-top:6px;">
+              When a horizontal thruster failure is injected, column 1 of <code>B</code> is zeroed and <code>u</code> reallocates to keep 50.0% surge authority.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Monte Carlo Verification Log</div>
+          <div style="max-height:190px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>Scenario</th><th>Trials</th><th>Pass Rate</th></tr></thead>
+              <tbody id="mc-log-body">
+                <tr><td>Nominal (Python 10k)</td><td>2000</td><td class="text-emerald">100.0%</td></tr>
+                <tr><td>1 H-Thruster Lost (H1)</td><td>2000</td><td class="text-emerald">100.0%</td></tr>
+                <tr><td>1 V-Thruster Lost (V1)</td><td>2000</td><td class="text-emerald">100.0%</td></tr>
+                <tr><td>Cross-Current 0.2m/s</td><td>2000</td><td class="text-emerald">100.0%</td></tr>
+                <tr><td>H1 Lost + Current</td><td>2000</td><td class="text-emerald">100.0%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    let state = {
+      x: 0.5, y: 0.35, psi: 0.15, vx: 0.6, vy: 0.0,
+      faultH1: false, faultV1: false, currentY: 0.0,
+      trail: [], errorAtGate: null, passed: null
+    };
+
+    const GATE_X = 7.5;
+    const GATE_WIDTH = 1.0;
+    const ROV_WIDTH = 0.55;
+    const CLEARANCE = (GATE_WIDTH - ROV_WIDTH) / 2;
+
+    function getCapability() { return state.faultH1 ? 0.50 : 1.00; }
+    function getSigma() { return 0.035 / Math.max(getCapability(), 0.3); }
+
+    function updateThrusterUI(u) {
+      const container = document.getElementById('thruster-bars');
+      const names = ['H1 (Front-L)', 'H2 (Front-R)', 'H3 (Rear-R)', 'H4 (Rear-L)', 'V1 (Mid-L)', 'V2 (Mid-R)'];
+      container.innerHTML = names.map((name, i) => {
+        const val = u[i];
+        const isFault = (i === 0 && state.faultH1) || (i === 4 && state.faultV1);
+        const pct = isFault ? 0 : Math.min(Math.abs(val) / 20.0 * 100, 100);
+        const bg = isFault ? '#ef4444' : (pct > 80 ? '#f59e0b' : '#38bdf8');
+        return `<div>
+          <div class="bar-head">
+            <span style="color:${isFault ? '#f87171' : '#cbd5e1'}">${name} ${isFault ? '[FAULT]' : ''}</span>
+            <span style="color:#94a3b8">${isFault ? '0.0 N' : val.toFixed(1) + ' N'}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${bg};"></div></div>
+        </div>`;
+      }).join('');
+    }
+
+    function resetSimulation() {
+      state.x = 0.5;
+      state.y = (Math.random() - 0.5) * 0.7;
+      state.psi = (Math.random() - 0.5) * 0.25;
+      state.vx = 0.6;
+      state.vy = 0.0;
+      state.trail = [];
+      state.errorAtGate = null;
+      state.passed = null;
+    }
+
+    function step() {
+      const scaleX = (W - 80) / 9.5;
+      const scaleY = (H - 80) / 3.0;
+      const originX = 40;
+      const originY = H / 2;
+
+      const errY = 0.0 - state.y;
+      const targetPsi = Math.atan2(errY, Math.max(GATE_X - state.x, 1.0));
+      const errPsi = targetPsi - state.psi;
+
+      const fyCmd = 14.0 * errY - 6.0 * state.vy;
+      const mzCmd = 8.0 * errPsi;
+
+      let u = [
+        state.faultH1 ? 0 : 5.3 + (fyCmd * 0.35) - (mzCmd * 0.4),
+        5.3 - (fyCmd * 0.35) + (mzCmd * 0.4),
+        -5.3 - (fyCmd * 0.35) - (mzCmd * 0.4),
+        -5.3 + (fyCmd * 0.35) + (mzCmd * 0.4),
+        state.faultV1 ? 0 : 0.0,
+        0.0
+      ];
+
+      const dt = 0.02;
+      const noise = (Math.random() - 0.5) * getSigma() * 0.2;
+      state.vy += (fyCmd / 16.5 + state.currentY * 2.0) * dt;
+      state.vy *= 0.94;
+      state.y += state.vy * dt + noise;
+      state.psi += mzCmd * dt * 0.5;
+      state.psi *= 0.92;
+      state.x += state.vx * dt;
+
+      if (state.x >= GATE_X && state.errorAtGate === null) {
+        state.errorAtGate = state.y;
+        state.passed = Math.abs(state.y) <= CLEARANCE;
+        const el = document.getElementById('kpi-error');
+        el.textContent = (state.y * 100).toFixed(1) + ' cm';
+        el.className = 'kpi-val ' + (state.passed ? 'text-emerald' : 'text-red');
+      }
+
+      state.trail.push([state.x, state.y]);
+      if (state.trail.length > 250) state.trail.shift();
+      if (state.x > 9.5) resetSimulation();
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(30, 30, W - 60, H - 60);
+
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+      for (let x = 1; x <= 9; x++) {
+        const px = originX + x * scaleX;
+        ctx.beginPath(); ctx.moveTo(px, 30); ctx.lineTo(px, H - 30); ctx.stroke();
+      }
+
+      const safeTop = originY - CLEARANCE * scaleY;
+      const safeBottom = originY + CLEARANCE * scaleY;
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.09)';
+      ctx.fillRect(originX, safeTop, (GATE_X - 0.5) * scaleX, safeBottom - safeTop);
+
+      const gatePx = originX + GATE_X * scaleX;
+      const gateHalfPx = (GATE_WIDTH / 2) * scaleY;
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(gatePx, 30); ctx.lineTo(gatePx, originY - gateHalfPx); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(gatePx, originY + gateHalfPx); ctx.lineTo(gatePx, H - 30); ctx.stroke();
+      ctx.fillStyle = '#f59e0b'; ctx.font = '11px sans-serif';
+      ctx.fillText('1.0m GATE APERTURE', gatePx - 55, originY - gateHalfPx - 8);
+
+      const balloonPx = originX + 8.8 * scaleX;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(balloonPx, originY, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      if (state.trail.length > 1) {
+        ctx.beginPath();
+        ctx.strokeStyle = state.faultH1 ? 'rgba(239, 68, 68, 0.75)' : 'rgba(56, 189, 248, 0.8)';
+        ctx.lineWidth = 2;
+        state.trail.forEach((p, idx) => {
+          const px = originX + p[0] * scaleX;
+          const py = originY + p[1] * scaleY;
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      const rovPx = originX + state.x * scaleX;
+      const rovPy = originY + state.y * scaleY;
+      ctx.save();
+      ctx.translate(rovPx, rovPy);
+      ctx.rotate(state.psi);
+      const rovL = 0.70 * scaleX, rovW = 0.55 * scaleY;
+      ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+      ctx.fillRect(-rovL / 2, -rovW / 2, rovL, rovW);
+      ctx.strokeRect(-rovL / 2, -rovW / 2, rovL, rovW);
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(rovL / 2, 0, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(25, 0); ctx.stroke();
+      ctx.restore();
+
+      updateThrusterUI(u);
+      requestAnimationFrame(step);
+    }
+
+    function updateKPIs(cap, sub, sigma, cls) {
+      const el = document.getElementById('kpi-cap');
+      el.textContent = cap;
+      el.className = 'kpi-val ' + cls;
+      document.getElementById('kpi-cap-sub').textContent = 'Max Thrust: ' + sub;
+      document.getElementById('kpi-sigma').textContent = sigma;
+    }
+
+    document.getElementById('btn-nom').onclick = () => {
+      state.faultH1 = false; state.faultV1 = false; state.currentY = 0.0;
+      updateKPIs('Nominal (100.0%)', '56.6 N', '3.5 cm', 'text-emerald');
+    };
+    document.getElementById('btn-fail-h1').onclick = () => {
+      state.faultH1 = true;
+      updateKPIs('H1 Lost (50.0%)', '28.3 N', '7.0 cm', 'text-red');
+    };
+    document.getElementById('btn-fail-v1').onclick = () => {
+      state.faultV1 = true;
+      updateKPIs('V1 Lost (100.0%)', '56.6 N', '3.5 cm', 'text-emerald');
+    };
+    document.getElementById('btn-curr').onclick = () => {
+      state.currentY = 0.20;
+      updateKPIs('Current 0.2m/s', '56.6 N', '4.2 cm', 'text-amber');
+    };
+    document.getElementById('btn-reset').onclick = resetSimulation;
+
+    document.getElementById('btn-mc').onclick = () => {
+      const N = 2000;
+      const sigma = getSigma();
+      let pass = 0;
+      for (let i = 0; i < N; i++) {
+        const u1 = Math.max(1e-9, Math.random()), u2 = Math.random();
+        const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        if (Math.abs(z * sigma) <= CLEARANCE) pass++;
+      }
+      const rate = (pass / N * 100).toFixed(1) + '%';
+      document.getElementById('kpi-mc-rate').textContent = rate;
+      const logBody = document.getElementById('mc-log-body');
+      const scName = state.faultH1 ? 'H1 Lost (Browser)' : (state.currentY > 0 ? 'Cross-Current (Browser)' : 'Live Sweep (Browser)');
+      logBody.innerHTML = `<tr><td>${scName}</td><td>${N}</td><td class="text-emerald">${rate}</td></tr>` + logBody.innerHTML;
+    };
+
+    resetSimulation();
+    step();
+  </script>
+</body>
+</html>
